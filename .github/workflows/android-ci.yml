@@ -1,0 +1,96 @@
+name: Android CI
+
+on:
+  push:
+    branches-ignore:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK 36 and build-tools 35.0.1
+        run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "sdkmanager not found at $SDKMANAGER" >&2
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;35.0.1"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run unit tests, build debug/test APKs, and run lint
+        run: ./gradlew --no-daemon --console=plain :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug
+
+      - name: Verify lint regression checker unit tests
+        run: python3 -m unittest -v scripts/test_check_lint_regressions.py
+
+      - name: Check for new or duplicated lint regressions against base
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+            git fetch --no-tags origin "${BASE_SHA}"
+          else
+            git fetch --no-tags origin main
+            BASE_SHA="$(git merge-base origin/main HEAD)"
+          fi
+          HEAD_SHA="$(git rev-parse HEAD)"
+          echo "Comparing lint against base ${BASE_SHA} (HEAD=${HEAD_SHA})"
+          if [ "${BASE_SHA}" = "${HEAD_SHA}" ]; then
+            echo "HEAD matches base; comparing report against itself."
+            python3 scripts/check_lint_regressions.py \
+              --compare-xml app/build/reports/lint-results-debug.xml \
+              --base-root "${PWD}" \
+              --repo-root "${PWD}" \
+              --report app/build/reports/lint-results-debug.xml
+            exit 0
+          fi
+          BASE_DIR="$(mktemp -d)"
+          cleanup() {
+            git worktree remove --force "${BASE_DIR}" >/dev/null 2>&1 || rm -rf "${BASE_DIR}"
+          }
+          trap cleanup EXIT
+          git worktree add --detach "${BASE_DIR}" "${BASE_SHA}"
+          (
+            cd "${BASE_DIR}"
+            ./gradlew --no-daemon --console=plain :app:lintDebug
+          )
+          python3 scripts/check_lint_regressions.py \
+            --compare-xml "${BASE_DIR}/app/build/reports/lint-results-debug.xml" \
+            --base-root "${BASE_DIR}" \
+            --repo-root "${PWD}" \
+            --report app/build/reports/lint-results-debug.xml
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-ci-reports
+          path: |
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/reports/lint-results-debug.xml
+            app/build/reports/lint-results-debug.html
+          retention-days: 14
