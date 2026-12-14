@@ -22,15 +22,15 @@ Only the lead edits this section and the task checkboxes. Keep it short. Update 
 
 | Field | Current value |
 |---|---|
-| Phase / next task | 01 / 01d — build safe phone tests and run USB verification |
+| Phase / next task | 01 / 01d — run `A35SmokeTest` on USB and complete Phase 01 device checks |
 | Work branch | `codex/a35-01-isolation` from `main` (`b38495df`) |
-| Last verified source | `acb61491` (`01b` on `codex/a35-01-isolation`, from `main` `b38495df`) |
+| Last verified source | `5e095f43` (`01c` on `codex/a35-01-isolation`, from `main` `b38495df`) |
 | Completed Pro tasks | 00a–00c (merged to `main`), 01a (PC passed), 01b (PC passed; device deferred to 01d), 01c (PC passed; device deferred to 01d) |
-| PC evidence, 2026-12-14 | 01c PC passed: added `TestRunStoragePolicy`, set `OpenCameraPro` personal default in `StorageUtils`/`SaveLocationHandler`/`MyPreferenceFragment`/XML, added non-persistent `EXTRA_TEST_RUN_ID` (`DCIM/OpenCameraProTest/<run-id>`) and `deleteRunScopedMediaUri`; 32/32 unit tests (`28 UnitTest` + `4 StorageIsolationTest`), lint 745 vs 745 |
-| A35 evidence | No USB camera test yet. Lens access, RAW, resolution and exposure support are unknown |
-| Blockers / unfinished changes | 01a–01c PC work complete; 01d (`A35SmokeTest` + USB device checks) required before merging Phase 01 |
+| PC evidence, 2026-12-14 | 01d harness PC passed: compiled `A35SmokeTest` (`assembleDebug` + `assembleDebugAndroidTest`), mandatory package check PASSED (`com.aabuzar.opencamerapro.debug` & `.test`), 32/32 unit tests (`28 UnitTest` + `4 StorageIsolationTest`), lint 745 vs 745 (0 regressions) |
+| A35 evidence | USB device detected as `unauthorized`; awaiting owner USB debugging approval to install `Pro Test` and run `A35SmokeTest` |
+| Blockers / unfinished changes | `01d` blocked on USB authorization (`adb` state `unauthorized`); Phase 01 remains unmerged on `codex/a35-01-isolation` pending device verification |
 | Decisions to retain | Natural by default, handheld Motion and Night separate, compact Pro strip, Classic fallback, personal signed release |
-| Next owner action | None for phase 00. The lead will request USB connection when the isolated build is ready |
+| Next owner action | Unlock the Galaxy A35, approve "Allow USB debugging" for this PC, point the camera at a non-sensitive test scene, and reply so I can install `Pro Test` and run `A35SmokeTest` (next command: `adb devices -l`, package/cert check, `install -r -t`, `am instrument ... A35SmokeTest`) |
 
 ## Operating rules for Gemini
 
