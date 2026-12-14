@@ -39,6 +39,7 @@ import net.sourceforge.opencamera.capabilities.CapabilityReportGenerator;
 import net.sourceforge.opencamera.capabilities.CapabilityReportGenerator.GeneratedReport;
 import net.sourceforge.opencamera.capabilities.DeviceCapabilitySnapshot;
 import net.sourceforge.opencamera.capabilities.LocalCapabilityReportExporter.ExportResult;
+import net.sourceforge.opencamera.capabilities.SharedPreferencesVerificationStore;
 import net.sourceforge.opencamera.preview.Preview;
 
 import org.json.JSONObject;
@@ -439,6 +440,28 @@ public class A35SmokeTest {
             assertFalse(safeAutoPlan.resolvedSettings.jpegRRequested);
             assertFalse(safeAutoPlan.resolvedSettings.manualExposureRequested);
             assertNotNull(safeAutoPlan.selectedStillSize);
+
+            // Ensure at least one capture verification outcome is recorded even if test03 is executed standalone
+            SharedPreferencesVerificationStore store = new SharedPreferencesVerificationStore(targetContext);
+            if( store.loadAllOutcomes().isEmpty() ) {
+                Uri prevUri = getActivityValue(scenario, activity -> activity.test_last_saved_imageuri);
+                scenario.onActivity(activity -> {
+                    View shutter = activity.findViewById(R.id.take_photo);
+                    assertNotNull(shutter);
+                    assertTrue(shutter.performClick());
+                });
+                Uri shotUri = waitUntilNewSavedUri(scenario, prevUri);
+                waitUntilCaptureIdle(scenario);
+                TestRunStoragePolicy.RunMediaTracker tracker = new TestRunStoragePolicy.RunMediaTracker(runId);
+                tracker.recordCreatedUri(shotUri.toString());
+                assertTrue(getActivityValue(scenario,
+                        activity -> activity.getStorageUtils().deleteRunScopedMediaUri(shotUri, tracker)));
+            }
+            long outcomeDeadline = SystemClock.elapsedRealtime() + TIMEOUT_MS;
+            while( store.loadAllOutcomes().isEmpty() && SystemClock.elapsedRealtime() < outcomeDeadline ) {
+                Thread.sleep(50);
+            }
+            assertFalse("Expected at least 1 recorded capture outcome", store.loadAllOutcomes().isEmpty());
         }
 
         // Launch read-only CapabilityReportActivity, inspect matrix & export local app-private JSON/TXT

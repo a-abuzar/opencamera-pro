@@ -6507,19 +6507,20 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             else if( photoMode == MyApplicationInterface.PhotoMode.X_Beauty ) {
                 featureKeys.add(VerificationRegistry.FEAT_EXTENSION_BEAUTY);
             }
-            else {
+            else if( photoMode == MyApplicationInterface.PhotoMode.X_HDR ) {
+                featureKeys.add(VerificationRegistry.FEAT_EXTENSION_HDR);
+            }
+            else if( photoMode == MyApplicationInterface.PhotoMode.Standard ) {
                 featureKeys.add(VerificationRegistry.FEAT_NATURAL_STILL);
             }
-            if( passed ) {
-                if( rawPref == ApplicationInterface.RawPref.RAWPREF_JPEG_DNG ) {
-                    featureKeys.add(VerificationRegistry.FEAT_RAW_STILL);
-                }
-                if( isJpegR ) {
-                    featureKeys.add(VerificationRegistry.FEAT_JPEG_R_STILL);
-                }
-                if( isManualIso ) {
-                    featureKeys.add(VerificationRegistry.FEAT_MANUAL_EXPOSURE);
-                }
+            if( rawPref == ApplicationInterface.RawPref.RAWPREF_JPEG_DNG ) {
+                featureKeys.add(VerificationRegistry.FEAT_RAW_STILL);
+            }
+            if( isJpegR ) {
+                featureKeys.add(VerificationRegistry.FEAT_JPEG_R_STILL);
+            }
+            if( isManualIso ) {
+                featureKeys.add(VerificationRegistry.FEAT_MANUAL_EXPOSURE);
             }
         }
         if( featureKeys.isEmpty() ) {

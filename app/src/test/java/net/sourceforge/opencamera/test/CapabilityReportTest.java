@@ -151,9 +151,18 @@ public class CapabilityReportTest {
         assertFalse("JSON report must not contain personal paths, serials, GPS, or media filenames",
                 CapabilityReportGenerator.containsSensitiveLeak(report.jsonText));
 
-        // Verify redactor catches synthetic paths if introduced in warnings
+        // Verify redactor catches synthetic paths if introduced in warnings (both text and JSON)
         String redacted = CapabilityReportGenerator.sanitizeReportText(
                 "warn /sdcard/DCIM/OpenCamera/IMG_20261214_120000.jpg and C:\\Users\\owner\\secret");
         assertFalse(CapabilityReportGenerator.containsSensitiveLeak(redacted));
+
+        DeviceCapabilitySnapshot leakySnap = new DeviceCapabilitySnapshot.Builder()
+                .setDeviceInfo("samsung", "SM-A356E", "17", 37, "FW_A", "fp")
+                .setWarnings(Collections.singletonList("C:\\Users\\owner\\private_path\\IMG_20261214_010101.jpg"))
+                .build();
+        GeneratedReport leakyReport = CapabilityReportGenerator.generate(leakySnap, Collections.<CombinationRecord>emptyList(), "2026-12-14T09:00:00Z");
+        assertFalse(CapabilityReportGenerator.containsSensitiveLeak(leakyReport.summaryText));
+        assertFalse(CapabilityReportGenerator.containsSensitiveLeak(leakyReport.jsonText));
+        assertTrue(leakyReport.jsonText.contains("[redacted-path]"));
     }
 }

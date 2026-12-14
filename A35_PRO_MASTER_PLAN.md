@@ -24,9 +24,9 @@ Only the lead edits this section and the task checkboxes. Keep it short. Update 
 |---|---|
 | Phase / next task | 02 / 02c — run capabilities screen & `A35SmokeTest` on Galaxy A35 USB |
 | Work branch | `codex/a35-02-capabilities` from `main` (`2255834a`) |
-| Last verified source | `8d0b77ae` (`02b` on `codex/a35-02-capabilities`, from `main` `2255834a`) |
-| Completed Pro tasks | 00a–00c (merged to `main`), 01a–01d (merged to `main`), 02a (PC passed; A35 pending 02c), 02b (PC & CI passed) |
-| PC evidence, 2026-12-14 | 02c PC passed: 46/46 unit tests (`28 UnitTest` + `4 StorageIsolationTest` + `6 CapabilityDiscoveryTest` + `6 CapabilityResolverTest` + `2 CapabilityReportTest`), compiled `:app:assembleDebug` & `:app:assembleDebugAndroidTest`, `aapt` verified `com.aabuzar.opencamerapro.debug` & `.test`, lint 745 vs 745 against `main` (`2255834a`, 0 regressions); 02a CI `49252537300` & 02b CI `49253339362` passed |
+| Last verified source | `6cbcd4e1` (`02c` PC pass + CI `49255399319` on `codex/a35-02-capabilities`, from `main` `2255834a`) |
+| Completed Pro tasks | 00a–00c (merged to `main`), 01a–01d (merged to `main`), 02a (PC & CI passed; A35 pending 02c), 02b (PC & CI passed) |
+| PC evidence, 2026-12-14 | 02c PC & review refinements passed: 46/46 unit tests (`28 UnitTest` + `4 StorageIsolationTest` + `6 CapabilityDiscoveryTest` + `6 CapabilityResolverTest` + `2 CapabilityReportTest`), 5/5 Python tests, `:app:assembleDebug` + `:app:assembleDebugAndroidTest`, `aapt` verified `com.aabuzar.opencamerapro.debug` & `.test`, lint 745 vs 745 against `main` (`2255834a`, 0 regressions); independent pre-device review PASS (`6cbcd4e1`) |
 | A35 evidence | `SM-A356E` (Android 17, SDK 37): `Pro Test` & `.test` Phase 01 `A35SmokeTest` 2/2 passed; USB currently disconnected for `02c` device run |
 | Blockers / unfinished changes | `02c` awaiting USB attachment of Galaxy A35 (`adb devices -l` empty); `[ ] 02c` stays pending & `codex/a35-02-capabilities` stays unmerged until A35 verification |
 | Decisions to retain | Natural by default, handheld Motion and Night separate, compact Pro strip, Classic fallback, personal signed release |

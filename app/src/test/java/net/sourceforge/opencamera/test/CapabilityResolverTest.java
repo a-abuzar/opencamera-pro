@@ -391,5 +391,23 @@ public class CapabilityResolverTest {
         assertTrue(discPlan.fallbackTriggered);
         assertEquals(RequestedMode.NATURAL, discPlan.effectiveMode);
         assertEquals("lens_disconnected", discPlan.fallbackReason);
+
+        // Variable-only [30..120] high-speed mode is ignored so only fixed high-speed rates qualify
+        CameraCapabilitySnapshot variableHsOnly = buildMainLogicalLens();
+        CameraCapabilitySnapshot variableOnly = new CameraCapabilitySnapshot.Builder()
+                .setAppCameraIndex(variableHsOnly.appCameraIndex)
+                .setFrameworkId(variableHsOnly.frameworkId)
+                .setLogicalCameraId(variableHsOnly.logicalCameraId)
+                .setBackend(CapabilityModels.BACKEND_CAMERA2)
+                .setHardwareLevel(CapabilityModels.HW_FULL)
+                .setLimitedOrBetter(true)
+                .setDiscoveryState(CapabilityModels.STATUS_OK)
+                .setHighSpeedVideoModes(Collections.singletonList(new HighSpeedVideoMode(1920, 1080, 30, 120)))
+                .build();
+        ResolvedCapturePlan varHsPlan = CapabilityResolver.resolve(
+                variableOnly, RequestedMode.VIDEO_HIGH_SPEED, null, samsung);
+        assertTrue(varHsPlan.fallbackTriggered);
+        assertEquals(RequestedMode.VIDEO_STANDARD, varHsPlan.effectiveMode);
+        assertEquals("high_speed_video_unsupported", varHsPlan.fallbackReason);
     }
 }

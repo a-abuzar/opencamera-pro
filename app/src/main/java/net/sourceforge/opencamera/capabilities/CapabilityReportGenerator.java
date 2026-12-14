@@ -535,9 +535,10 @@ public final class CapabilityReportGenerator {
         if( s == null ) {
             return "";
         }
-        StringBuilder out = new StringBuilder(s.length());
-        for(int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
+        String clean = sanitizeReportText(s);
+        StringBuilder out = new StringBuilder(clean.length());
+        for(int i = 0; i < clean.length(); i++) {
+            char c = clean.charAt(i);
             switch( c ) {
                 case '\\': out.append("\\\\"); break;
                 case '"': out.append("\\\""); break;

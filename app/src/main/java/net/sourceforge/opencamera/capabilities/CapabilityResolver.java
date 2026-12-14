@@ -269,19 +269,18 @@ public final class CapabilityResolver {
         }
 
         // 8. High-speed video validation
+        HighSpeedVideoMode defaultFixedHs = findFirstFixedHighSpeedMode(activeLens);
         boolean highSpeedVideoAllowed = isCamera2
                 && !activeLens.isPhysicalSubCamera
-                && !activeLens.highSpeedVideoModes.isEmpty();
+                && defaultFixedHs != null;
         if( effectiveMode == RequestedMode.VIDEO_HIGH_SPEED ) {
             HighSpeedVideoMode match = findMatchingHighSpeedMode(activeLens, req.videoWidth, req.videoHeight, req.videoFps);
             if( match == null ) {
-                // Mode validator catches absent highSpeedVideoModes, but mismatched resolution/fps inside mode also needs safe clamping.
-                HighSpeedVideoMode best = activeLens.highSpeedVideoModes.get(0);
                 reasons.add(new DisabledControlReason(
                         CapabilityPolicyModels.CTRL_HIGH_SPEED_VIDEO,
                         "high_speed_profile_adjusted",
-                        "Requested high-speed profile unsupported; adjusted to " + best.label()));
-                out.setVideoProfile(best.width, best.height, best.maxFps);
+                        "Requested high-speed profile unsupported; adjusted to " + defaultFixedHs.label()));
+                out.setVideoProfile(defaultFixedHs.width, defaultFixedHs.height, defaultFixedHs.maxFps);
             }
             else {
                 out.setVideoProfile(match.width, match.height, match.maxFps);
@@ -480,11 +479,11 @@ public final class CapabilityResolver {
             case NIGHT_HANDHELD:
             case MAX_DETAIL:
             case MOTION:
-                if( !isCamera2 || largeHeapMb < SamsungSafeguards.MIN_HEAP_NR_MB || !lens.burstSupported || !lens.exposureTimeSupported ) {
+                if( device.sdkInt < 24 || !isCamera2 || largeHeapMb < SamsungSafeguards.MIN_HEAP_NR_MB || !lens.burstSupported || !lens.exposureTimeSupported ) {
                     return new DisabledControlReason(
                             CapabilityPolicyModels.CTRL_MODE,
                             "multiframe_burst_exposure_unsupported",
-                            mode.name() + " requires Camera2 LIMITED+, burst support, exposure time control, and >= 512 MB heap");
+                            mode.name() + " requires Android 7+, Camera2 LIMITED+, burst support, exposure time control, and >= 512 MB heap");
                 }
                 return null;
             case PANORAMA:
@@ -496,7 +495,7 @@ public final class CapabilityResolver {
                 }
                 return null;
             case VIDEO_HIGH_SPEED:
-                if( !isCamera2 || lens.isPhysicalSubCamera || lens.highSpeedVideoModes.isEmpty() ) {
+                if( !isCamera2 || lens.isPhysicalSubCamera || findFirstFixedHighSpeedMode(lens) == null ) {
                     String code = lens.isPhysicalSubCamera
                             ? "high_speed_disallowed_on_physical_stream"
                             : "high_speed_video_unsupported";
@@ -614,7 +613,7 @@ public final class CapabilityResolver {
         if( reqWidth <= 0 && reqHeight <= 0 && firstStandardValid != null ) {
             return firstStandardValid;
         }
-        return firstValid != null ? firstValid : pool.get(0);
+        return firstValid != null ? firstValid : pool.get(pool.size() - 1);
     }
 
     private static boolean isBurstCaptureMode(RequestedMode mode) {
@@ -640,6 +639,18 @@ public final class CapabilityResolver {
         return true;
     }
 
+    private static HighSpeedVideoMode findFirstFixedHighSpeedMode(CameraCapabilitySnapshot lens) {
+        if( lens == null ) {
+            return null;
+        }
+        for(HighSpeedVideoMode m : lens.highSpeedVideoModes) {
+            if( m.minFps == m.maxFps && m.minFps > 60 ) {
+                return m;
+            }
+        }
+        return null;
+    }
+
     private static HighSpeedVideoMode findMatchingHighSpeedMode(
             CameraCapabilitySnapshot lens,
             int w,
@@ -647,6 +658,9 @@ public final class CapabilityResolver {
             int fps
     ) {
         for(HighSpeedVideoMode m : lens.highSpeedVideoModes) {
+            if( m.minFps != m.maxFps || m.minFps <= 60 ) {
+                continue;
+            }
             boolean sizeOk = (w <= 0 || h <= 0) || (m.width == w && m.height == h);
             boolean fpsOk = fps <= 0 || (fps >= m.minFps && fps <= m.maxFps);
             if( sizeOk && fpsOk ) {

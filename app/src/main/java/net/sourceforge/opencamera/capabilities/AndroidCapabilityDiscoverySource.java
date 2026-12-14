@@ -602,10 +602,16 @@ public final class AndroidCapabilityDiscoverySource implements CapabilityDiscove
                 android.util.Size[] hsSizes = configs.getHighSpeedVideoSizes();
                 if( hsSizes != null ) {
                     for(android.util.Size s : hsSizes) {
+                        if( s.getWidth() > 4096 || s.getHeight() > 2160 ) {
+                            continue;
+                        }
                         Range<Integer>[] ranges = configs.getHighSpeedVideoFpsRangesFor(s);
                         if( ranges != null ) {
                             for(Range<Integer> r : ranges) {
-                                hsModes.add(new HighSpeedVideoMode(s.getWidth(), s.getHeight(), r.getLower(), r.getUpper()));
+                                // Match CameraController2 constrained high-speed filter (fixed lower == upper rate)
+                                if( r.getLower().intValue() == r.getUpper().intValue() ) {
+                                    hsModes.add(new HighSpeedVideoMode(s.getWidth(), s.getHeight(), r.getLower(), r.getUpper()));
+                                }
                             }
                         }
                     }
