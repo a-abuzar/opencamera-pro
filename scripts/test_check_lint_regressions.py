@@ -201,6 +201,53 @@ class CheckLintRegressionsTest(unittest.TestCase):
             self.assertEqual(1, len(resolved))
             self.assertEqual("WrongThread", resolved[0][0].issue_id)
 
+    def test_compare_xml_with_distinct_base_and_repo_roots(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            base_root = tmp_path / "base-worktree"
+            head_root = tmp_path / "head-worktree"
+            base_xml = tmp_path / "base.xml"
+            head_xml = tmp_path / "head.xml"
+
+            base_xml.write_text(
+                SAMPLE_XML_TEMPLATE.format(
+                    issues=make_issue(
+                        "OldTargetApi",
+                        "Warning",
+                        "Not targeting the latest versions of Android",
+                        [(str(base_root / "app" / "build.gradle"), "10")],
+                        "targetSdkVersion 36",
+                    )
+                ),
+                encoding="utf-8",
+            )
+            head_xml.write_text(
+                SAMPLE_XML_TEMPLATE.format(
+                    issues=make_issue(
+                        "OldTargetApi",
+                        "Warning",
+                        "Not targeting the latest versions of Android",
+                        [(str(head_root / "app" / "build.gradle"), "12")],
+                        "targetSdkVersion 36",
+                    )
+                ),
+                encoding="utf-8",
+            )
+
+            rc = clr.main(
+                [
+                    "--compare-xml",
+                    str(base_xml),
+                    "--base-root",
+                    str(base_root),
+                    "--repo-root",
+                    str(head_root),
+                    "--report",
+                    str(head_xml),
+                ]
+            )
+            self.assertEqual(0, rc)
+
 
 if __name__ == "__main__":
     unittest.main()

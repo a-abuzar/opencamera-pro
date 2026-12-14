@@ -209,7 +209,13 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
         "--repo-root",
         type=Path,
         default=Path.cwd(),
-        help="Repository root used to normalize lint XML file paths.",
+        help="Repository root used to normalize --report lint XML file paths.",
+    )
+    parser.add_argument(
+        "--base-root",
+        type=Path,
+        default=None,
+        help="Repository root used to normalize --compare-xml file paths (defaults to --repo-root).",
     )
     parser.add_argument(
         "--report",
@@ -236,6 +242,7 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
 
     args = parser.parse_args(list(argv) if argv is not None else None)
     repo_root = args.repo_root.resolve()
+    base_root = args.base_root.resolve() if args.base_root is not None else repo_root
     current_counts = parse_lint_xml(args.report, repo_root)
 
     if args.generate_baseline is not None:
@@ -250,7 +257,7 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     if args.baseline is not None:
         baseline_counts = load_baseline(args.baseline)
     else:
-        baseline_counts = parse_lint_xml(args.compare_xml, repo_root)
+        baseline_counts = parse_lint_xml(args.compare_xml, base_root)
 
     regressions, resolved = compare_counts(baseline_counts, current_counts)
     print(

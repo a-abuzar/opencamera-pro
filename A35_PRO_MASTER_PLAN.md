@@ -24,9 +24,9 @@ Only the lead edits this section and the task checkboxes. Keep it short. Update 
 |---|---|
 | Phase / next task | 00 / 00c — map inherited risks |
 | Work branch | `codex/a35-00-baseline` from `main` (`3efe4ded0d28`) |
-| Last verified source | `f611c2b3` (`00a` on `codex/a35-00-baseline`, from `main` `3efe4ded0d28`) |
+| Last verified source | `860d06fa` (`codex/a35-00-baseline`, from `main` `3efe4ded0d28`) |
 | Completed Pro tasks | 00a (PC passed), 00b (PC passed; verifying remote CI on push) |
-| PC evidence, 2026-12-14 | 00b PC passed: added `.github/workflows/android-ci.yml`, `scripts/check_lint_regressions.py`, unit tests (3/3 passed) and `config/lint/baseline-debug.json`; clean lint matched 745 baseline findings (648 errors, 97 warnings) and temporary probe string failed comparison with exit code 1 (+1 MissingTranslation, +1 UnusedResources) before revert |
+| PC evidence, 2026-12-14 | 00b PC passed: added `.github/workflows/android-ci.yml` and `scripts/check_lint_regressions.py` with 4/4 Python unit tests; compared HEAD against `main` (`3efe4ded`) worktree lint XML cleanly (745 vs 745 issues, 648 errors, 97 warnings) and confirmed temporary probe string failed comparison with exit code 1 before revert |
 | A35 evidence | No USB camera test yet. Lens access, RAW, resolution and exposure support are unknown |
 | Blockers / unfinished changes | Baseline APKs still use the original package IDs. Do not install them on the phone |
 | Decisions to retain | Natural by default, handheld Motion and Night separate, compact Pro strip, Classic fallback, personal signed release |
