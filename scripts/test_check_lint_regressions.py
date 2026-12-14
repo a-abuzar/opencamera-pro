@@ -248,6 +248,61 @@ class CheckLintRegressionsTest(unittest.TestCase):
             )
             self.assertEqual(0, rc)
 
+    def test_typos_on_string_key_allows_brand_update_but_catches_new_typo(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            base_xml = tmp_path / "base.xml"
+            same_typo_xml = tmp_path / "same_typo.xml"
+            new_typo_xml = tmp_path / "new_typo.xml"
+
+            base_xml.write_text(
+                SAMPLE_XML_TEMPLATE.format(
+                    issues=make_issue(
+                        "Typos",
+                        "Warning",
+                        "&quot;Camera&quot; is a common misspelling; did you mean &quot;Câmera&quot;?",
+                        [("/repo/app/src/main/res/values-pt-rBR/strings.xml", "4")],
+                        '    &lt;string name=&quot;app_name&quot;&gt;Open Camera&lt;/string&gt;',
+                    )
+                ),
+                encoding="utf-8",
+            )
+            same_typo_xml.write_text(
+                SAMPLE_XML_TEMPLATE.format(
+                    issues=make_issue(
+                        "Typos",
+                        "Warning",
+                        "&quot;Camera&quot; is a common misspelling; did you mean &quot;Câmera&quot;?",
+                        [("/repo/app/src/main/res/values-pt-rBR/strings.xml", "4")],
+                        '    &lt;string name=&quot;app_name&quot;&gt;Open Camera Pro&lt;/string&gt;',
+                    )
+                ),
+                encoding="utf-8",
+            )
+            new_typo_xml.write_text(
+                SAMPLE_XML_TEMPLATE.format(
+                    issues=make_issue(
+                        "Typos",
+                        "Warning",
+                        "&quot;Camer&quot; is a common misspelling; did you mean &quot;Camera&quot;?",
+                        [("/repo/app/src/main/res/values-pt-rBR/strings.xml", "4")],
+                        '    &lt;string name=&quot;app_name&quot;&gt;Open Camer Pro&lt;/string&gt;',
+                    )
+                ),
+                encoding="utf-8",
+            )
+
+            base_counts = clr.parse_lint_xml(base_xml, Path("/repo"))
+            regressions_same, _ = clr.compare_counts(
+                base_counts, clr.parse_lint_xml(same_typo_xml, Path("/repo"))
+            )
+            self.assertEqual([], regressions_same)
+
+            regressions_new, _ = clr.compare_counts(
+                base_counts, clr.parse_lint_xml(new_typo_xml, Path("/repo"))
+            )
+            self.assertEqual(1, len(regressions_new))
+
 
 if __name__ == "__main__":
     unittest.main()

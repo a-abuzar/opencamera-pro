@@ -1099,35 +1099,29 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
     private static String getOnlineHelpUrl(String append) {
         if( MyDebug.LOG )
             Log.d(TAG, "getOnlineHelpUrl: " + append);
-        // if we change this, remember that any page linked to must abide by Google Play developer policies!
-        // also if we change this method name or where it's located, remember to update the mention in
-        // opencamera_source.txt
-        //return "https://opencamera.sourceforge.io/" + append;
-        return "https://opencamera.org.uk/" + append;
+        // Derivative fork documentation, privacy notice, and upstream GPL/attribution links.
+        // Method name/location kept aligned with opencamera_source.txt and README.md.
+        return "https://github.com/a-abuzar/opencamera-pro" + append;
     }
 
     void launchOnlineHelp() {
         if( MyDebug.LOG )
             Log.d(TAG, "launchOnlineHelp");
-        // if we change this, remember that any page linked to must abide by Google Play developer policies!
-        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getOnlineHelpUrl("")));
+        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getOnlineHelpUrl("#readme")));
         startActivity(browserIntent);
     }
 
     void launchOnlinePrivacyPolicy() {
         if( MyDebug.LOG )
             Log.d(TAG, "launchOnlinePrivacyPolicy");
-        // if we change this, remember that any page linked to must abide by Google Play developer policies!
-        //Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getOnlineHelpUrl("index.html#privacy")));
-        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getOnlineHelpUrl("privacy_oc.html")));
+        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getOnlineHelpUrl("/blob/main/PRIVACY.md")));
         startActivity(browserIntent);
     }
 
     void launchOnlineLicences() {
         if( MyDebug.LOG )
             Log.d(TAG, "launchOnlineLicences");
-        // if we change this, remember that any page linked to must abide by Google Play developer policies!
-        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getOnlineHelpUrl("#licence")));
+        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getOnlineHelpUrl("/blob/main/CREDITS.md")));
         startActivity(browserIntent);
     }
 

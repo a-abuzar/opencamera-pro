@@ -393,8 +393,11 @@ public class MyPreferenceFragment extends PreferenceFragment implements OnShared
                         catch(NameNotFoundException e) {
                             MyDebug.logStackTrace(TAG, "NameNotFoundException exception trying to get version number", e);
                         }
-                        about_string.append("Open Camera v");
+                        about_string.append(MyPreferenceFragment.this.getActivity().getString(R.string.app_name));
+                        about_string.append(" v");
                         about_string.append(version);
+                        about_string.append("\nDerived from Open Camera (GPL-3.0-or-later) by Mark Harman and contributors");
+                        about_string.append("\nSource: https://github.com/a-abuzar/opencamera-pro");
                         about_string.append("\nCode: ");
                         about_string.append(version_code);
                         about_string.append("\nPackage: ");
