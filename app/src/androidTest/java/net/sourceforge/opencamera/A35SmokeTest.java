@@ -1,7 +1,6 @@
 package net.sourceforge.opencamera;
 
 import android.Manifest;
-import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -32,8 +31,10 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import net.sourceforge.opencamera.cameracontroller.CameraController;
 import net.sourceforge.opencamera.preview.Preview;
 
+import org.junit.FixMethodOrder;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.junit.runners.MethodSorters;
 import org.xmlpull.v1.XmlPullParser;
 
 import java.io.InputStream;
@@ -51,6 +52,7 @@ import static org.junit.Assert.*;
  *  capture inside DCIM/OpenCameraProTest/<run-id> using run-owned URI tracking.
  */
 @RunWith(AndroidJUnit4.class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public class A35SmokeTest {
     private static final String TAG = "A35SmokeTest";
     private static final String EXPECTED_TARGET_PACKAGE = "com.aabuzar.opencamerapro.debug";
@@ -134,7 +136,7 @@ public class A35SmokeTest {
                 ContextCompat.checkSelfPermission(targetContext, Manifest.permission.CAMERA)
         );
 
-        // Exercise tile and capture intent launches without mutating user video/save settings
+        // Exercise tile, shortcut, and capture intent launches without mutating user video/save settings
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(targetContext);
         boolean hadVideoPref = prefs.contains(PreferenceKeys.IsVideoPreferenceKey);
         boolean origVideoPref = prefs.getBoolean(PreferenceKeys.IsVideoPreferenceKey, false);
@@ -145,21 +147,42 @@ public class A35SmokeTest {
                     .setClassName(EXPECTED_TARGET_PACKAGE, MainActivity.class.getName())
                     .putExtra(MainActivity.EXTRA_TEST_RUN_ID, runId);
             try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(tileVideo)) {
-                assertTrue(getActivityValue(scenario, activity -> activity.getPreview().isVideo()));
+                assertTrue(getActivityValue(scenario, activity -> activity.getApplicationInterface().isVideoPref()));
             }
 
             Intent tileCamera = new Intent(MyTileService.TILE_ID)
                     .setClassName(EXPECTED_TARGET_PACKAGE, MainActivity.class.getName())
                     .putExtra(MainActivity.EXTRA_TEST_RUN_ID, runId);
             try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(tileCamera)) {
-                assertFalse(getActivityValue(scenario, activity -> activity.getPreview().isVideo()));
+                assertFalse(getActivityValue(scenario, activity -> activity.getApplicationInterface().isVideoPref()));
+            }
+
+            Intent tileFront = new Intent(MyTileServiceFrontCamera.TILE_ID)
+                    .setClassName(EXPECTED_TARGET_PACKAGE, MainActivity.class.getName())
+                    .putExtra(MainActivity.EXTRA_TEST_RUN_ID, runId);
+            try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(tileFront)) {
+                assertTrue(getActivityValue(scenario, activity -> activity.getApplicationInterface().hasSetCameraId()));
+            }
+
+            Intent shortcutVideo = new Intent("net.sourceforge.opencamera.SHORTCUT_VIDEO")
+                    .setClassName(EXPECTED_TARGET_PACKAGE, MainActivity.class.getName())
+                    .putExtra(MainActivity.EXTRA_TEST_RUN_ID, runId);
+            try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(shortcutVideo)) {
+                assertTrue(getActivityValue(scenario, activity -> activity.getApplicationInterface().isVideoPref()));
+            }
+
+            Intent shortcutSettings = new Intent("net.sourceforge.opencamera.SHORTCUT_SETTINGS")
+                    .setClassName(EXPECTED_TARGET_PACKAGE, MainActivity.class.getName())
+                    .putExtra(MainActivity.EXTRA_TEST_RUN_ID, runId);
+            try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(shortcutSettings)) {
+                assertTrue(getActivityValue(scenario, activity -> activity.getPreferenceFragment() != null));
             }
 
             Intent imageCapture = new Intent(MediaStore.ACTION_IMAGE_CAPTURE)
                     .setClassName(EXPECTED_TARGET_PACKAGE, MainActivity.class.getName())
                     .putExtra(MainActivity.EXTRA_TEST_RUN_ID, runId);
             try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(imageCapture)) {
-                assertFalse(getActivityValue(scenario, activity -> activity.getPreview().isVideo()));
+                assertFalse(getActivityValue(scenario, activity -> activity.getApplicationInterface().isVideoPref()));
             }
         }
         finally {
@@ -337,7 +360,7 @@ public class A35SmokeTest {
             metrics.putLong("shutter_to_save_ms", shutterToSaveMs);
             metrics.putLong("shutter_to_ready_ms", shutterToReadyMs);
             metrics.putString("reference_uri", refUri.toString());
-            instrumentation.sendStatus(Activity.RESULT_OK, metrics);
+            instrumentation.sendStatus(0, metrics);
         }
 
         // Reopen check: launch fresh ActivityScenario and verify Camera2 preview recovers cleanly
