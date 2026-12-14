@@ -22,15 +22,15 @@ Only the lead edits this section and the task checkboxes. Keep it short. Update 
 
 | Field | Current value |
 |---|---|
-| Phase / next task | 02 / 02b — build pure-Java capability resolver |
+| Phase / next task | 02 / 02c — generate local capabilities report & run A35 discovery check |
 | Work branch | `codex/a35-02-capabilities` from `main` (`2255834a`) |
-| Last verified source | `2255834a` (`Phase 01` merged on `main`) |
-| Completed Pro tasks | 00a–00c (merged to `main`), 01a–01d (merged to `main`), 02a (PC passed; A35 discovery check in 02c) |
-| PC evidence, 2026-12-14 | 02a PC passed: 38/38 unit tests (`28 UnitTest` + `4 StorageIsolationTest` + `6 CapabilityDiscoveryTest`), compiled `:app:assembleDebug` & `:app:assembleDebugAndroidTest`, lint 745 vs 745 against `main` (`2255834a`, 0 regressions) |
+| Last verified source | `94e668bd` (`02a` on `codex/a35-02-capabilities`, from `main` `2255834a`) |
+| Completed Pro tasks | 00a–00c (merged to `main`), 01a–01d (merged to `main`), 02a (PC passed; A35 pending 02c), 02b (PC passed) |
+| PC evidence, 2026-12-14 | 02b PC passed: 44/44 unit tests (`28 UnitTest` + `4 StorageIsolationTest` + `6 CapabilityDiscoveryTest` + `6 CapabilityResolverTest`), compiled `:app:assembleDebug` & `:app:assembleDebugAndroidTest`, lint 745 (`Error=648, Warning=97`) vs 745 |
 | A35 evidence | `SM-A356E` (Android 17, SDK 37): `Pro Test` & `.test` baseline `A35SmokeTest` 2/2 passed (Phase 01); 02a–02c device report run scheduled in 02c |
-| Blockers / unfinished changes | None (`02b` next on `codex/a35-02-capabilities`) |
+| Blockers / unfinished changes | None (`02c` next on `codex/a35-02-capabilities`) |
 | Decisions to retain | Natural by default, handheld Motion and Night separate, compact Pro strip, Classic fallback, personal signed release |
-| Next owner action | None right now — continuing autonomously with 02b capability resolver |
+| Next owner action | None right now — building 02c read-only capabilities screen & local export |
 
 ## Operating rules for Gemini
 
@@ -92,7 +92,7 @@ Each numbered phase is a merge milestone. Unless explicitly independent, start w
 ### 02 — Discover this A35
 
 - [x] **02a · Enumerate capabilities.** Extend existing discovery after permission grant. Record model, Android version, firmware build, backend, facing, logical and physical IDs, focal lengths, sensor size, zoom ranges, output sizes and formats, AE/AF/AWB controls, flash, stabilization, extensions, encoder profiles, available motion sensors and audio inputs. **Verify** null, limited, disconnected and permission-denied cases with fixtures. Never request microphone permission solely for discovery.
-- [ ] **02b · Build the resolver.** Implement the capability policy above, including support reasons and an action to return to safe Auto. Unit-test manual exposure, RAW, JPEG_R, burst, maximum resolution, physical streams, high-speed video and extension exclusions. **Verify** a mode switch cannot retain an incompatible request.
+- [x] **02b · Build the resolver.** Implement the capability policy above, including support reasons and an action to return to safe Auto. Unit-test manual exposure, RAW, JPEG_R, burst, maximum resolution, physical streams, high-speed video and extension exclusions. **Verify** a mode switch cannot retain an incompatible request.
 - [ ] **02c · Generate a local report.** Add a read-only capabilities screen with explicit local export. Distinguish advertised support from successful, failed and pending captures. Exclude device serials, personal paths, GPS and media. **Verify** on the actual A35 using a normal launch and the debug test. Record the usable lens list and conservative default profile. Never commit the raw report.
 
 ### 03 — Reliable lenses and capture

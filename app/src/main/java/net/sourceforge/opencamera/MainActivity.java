@@ -4,7 +4,12 @@ import net.sourceforge.opencamera.cameracontroller.CameraController;
 import net.sourceforge.opencamera.cameracontroller.CameraControllerManager;
 import net.sourceforge.opencamera.cameracontroller.CameraControllerManager2;
 import net.sourceforge.opencamera.capabilities.AndroidCapabilityDiscoverySource;
+import net.sourceforge.opencamera.capabilities.CameraCapabilitySnapshot;
 import net.sourceforge.opencamera.capabilities.CapabilityEnumerator;
+import net.sourceforge.opencamera.capabilities.CapabilityPolicyModels.RequestedCaptureSettings;
+import net.sourceforge.opencamera.capabilities.CapabilityPolicyModels.RequestedMode;
+import net.sourceforge.opencamera.capabilities.CapabilityPolicyModels.ResolvedCapturePlan;
+import net.sourceforge.opencamera.capabilities.CapabilityResolver;
 import net.sourceforge.opencamera.capabilities.DeviceCapabilitySnapshot;
 import net.sourceforge.opencamera.preview.Preview;
 import net.sourceforge.opencamera.preview.VideoProfile;
@@ -6435,6 +6440,27 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
                 }
             });
         }
+    }
+
+    /** Resolves requested mode and settings against the active lens and current snapshot. */
+    public ResolvedCapturePlan resolveCapturePlan(RequestedMode mode, RequestedCaptureSettings settings) {
+        DeviceCapabilitySnapshot snapshot = getCapabilitySnapshot();
+        int camIndex = preview != null ? preview.getCameraId() : 0;
+        String physId = applicationInterface != null ? applicationInterface.getCameraIdSPhysicalPref() : null;
+        CameraCapabilitySnapshot activeLens = snapshot.findCamera(camIndex, physId);
+        return CapabilityResolver.resolve(activeLens, mode, settings, snapshot);
+    }
+
+    /** Resolves safe-Auto settings for the active lens and current video/photo context. */
+    public ResolvedCapturePlan returnToSafeAutoPlan() {
+        DeviceCapabilitySnapshot snapshot = getCapabilitySnapshot();
+        int camIndex = preview != null ? preview.getCameraId() : 0;
+        String physId = applicationInterface != null ? applicationInterface.getCameraIdSPhysicalPref() : null;
+        CameraCapabilitySnapshot activeLens = snapshot.findCamera(camIndex, physId);
+        RequestedMode safeMode = (preview != null && preview.isVideo())
+                ? RequestedMode.VIDEO_STANDARD
+                : RequestedMode.NATURAL;
+        return CapabilityResolver.returnToSafeAuto(activeLens, safeMode, snapshot);
     }
 
     /*public boolean testHasNotification() {
