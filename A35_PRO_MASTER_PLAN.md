@@ -22,11 +22,11 @@ Only the lead edits this section and the task checkboxes. Keep it short. Update 
 
 | Field | Current value |
 |---|---|
-| Phase / next task | 00 / 00c — map inherited risks |
+| Phase / next task | 00 / milestone review & merge into `main`, then 01a — isolate packages |
 | Work branch | `codex/a35-00-baseline` from `main` (`3efe4ded0d28`) |
-| Last verified source | `860d06fa` (`codex/a35-00-baseline`, from `main` `3efe4ded0d28`) |
-| Completed Pro tasks | 00a (PC passed), 00b (PC passed; verifying remote CI on push) |
-| PC evidence, 2026-12-14 | 00b PC passed: added `.github/workflows/android-ci.yml` and `scripts/check_lint_regressions.py` with 4/4 Python unit tests; compared HEAD against `main` (`3efe4ded`) worktree lint XML cleanly (745 vs 745 issues, 648 errors, 97 warnings) and confirmed temporary probe string failed comparison with exit code 1 before revert |
+| Last verified source | `08de8ff8` (`00b` on `codex/a35-00-baseline`, from `main` `3efe4ded0d28`) |
+| Completed Pro tasks | 00a (PC passed), 00b (PC & CI passed), 00c (PC passed) |
+| PC evidence, 2026-12-14 | 00b CI passed (`Android CI` run `49224600224`, 73 tasks, 4/4 Python tests, lint 747 vs 747 vs `3efe4ded`); 00c PC passed: verified Android 14+ `startActivityAndCollapse(PendingIntent)` guards in all 3 tile services, mapped `Preview.RefreshPreviewBitmapTask` `WrongThread` reads (`Preview.java:8855,8867`) to 04d, and audited 643 `MissingTranslation` gaps in [INHERITED_RISKS.md](docs/INHERITED_RISKS.md) |
 | A35 evidence | No USB camera test yet. Lens access, RAW, resolution and exposure support are unknown |
 | Blockers / unfinished changes | Baseline APKs still use the original package IDs. Do not install them on the phone |
 | Decisions to retain | Natural by default, handheld Motion and Night separate, compact Pro strip, Classic fallback, personal signed release |
@@ -80,7 +80,7 @@ Each numbered phase is a merge milestone. Unless explicitly independent, start w
 
 - [x] **00a · Establish the baseline.** Check the fork and branch, preserve this file and run the Windows build below on the unmodified app. **Verify** the APK identities, unit test counts and lint differences against the starting report. Resolve any reproducible build failure before feature work. Do not install either baseline APK.
 - [x] **00b · Make regressions visible.** Add a GitHub Actions workflow for pushes to work branches and pull requests into `main`. Use JDK 17, SDK 36, build tools 35.0.1, the wrapper and both test compilations. Check new lint findings by stable issue ID, relative path and normalized message or source context, preserving duplicate counts. **Verify** a clean checkout passes and a temporary new issue fails comparison. Keep existing findings visible. Never suppress whole lint categories.
-- [ ] **00c · Map inherited risks.** Review the two `WrongThread` findings in `Preview.RefreshPreviewBitmapTask`, three quick-settings tile deprecations and existing translation gaps. **Verify** Android 14+ tile calls remain guarded, document where the preview reads occur and assign their repair to 04d. Keep translation work scoped to affected resources.
+- [x] **00c · Map inherited risks.** Review the two `WrongThread` findings in `Preview.RefreshPreviewBitmapTask`, three quick-settings tile deprecations and existing translation gaps. **Verify** Android 14+ tile calls remain guarded, document where the preview reads occur and assign their repair to 04d. Keep translation work scoped to affected resources.
 
 ### 01 — Protect the owner's installation and media
 
