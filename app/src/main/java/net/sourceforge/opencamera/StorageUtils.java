@@ -66,7 +66,13 @@ public class StorageUtils {
     // It stores a uri that can be used to test if the media still exists. In practice this will be
     // the last_media_scanned uri, except for SAF images, when it'll be a SAF uri.
 
+    public static final String DEFAULT_SAVE_FOLDER = TestRunStoragePolicy.DEFAULT_PERSONAL_FOLDER;
+
     private final static String RELATIVE_FOLDER_BASE = Environment.DIRECTORY_DCIM;
+
+    // Set only for isolated debug/test runs so captures go to DCIM/OpenCameraProTest/<run-id>
+    // without mutating user-chosen preferences or SAF configuration.
+    private volatile String testRunId;
 
     // for testing:
     public volatile boolean failed_to_scan;
@@ -365,7 +371,27 @@ public class StorageUtils {
         }
     }
 
+    void setTestRunId(String runId) {
+        if( runId == null || runId.trim().isEmpty() ) {
+            this.testRunId = null;
+        }
+        else {
+            this.testRunId = TestRunStoragePolicy.validateRunId(runId);
+        }
+    }
+
+    public boolean hasTestRunOverride() {
+        return testRunId != null;
+    }
+
+    public String getTestRunId() {
+        return testRunId;
+    }
+
     public boolean isUsingSAF() {
+        if( testRunId != null ) {
+            return false;
+        }
         {
             SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
             if( sharedPreferences.getBoolean(PreferenceKeys.UsingSAFPreferenceKey, false) ) {
@@ -377,8 +403,11 @@ public class StorageUtils {
 
     // only valid if !isUsingSAF()
     String getSaveLocation() {
+        if( testRunId != null ) {
+            return TestRunStoragePolicy.buildTestSaveFolder(testRunId);
+        }
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
-        return sharedPreferences.getString(PreferenceKeys.SaveLocationPreferenceKey, "OpenCamera");
+        return sharedPreferences.getString(PreferenceKeys.SaveLocationPreferenceKey, DEFAULT_SAVE_FOLDER);
     }
 
     // only valid if isUsingSAF()
@@ -1838,6 +1867,59 @@ public class StorageUtils {
                     MyDebug.logStackTrace(TAG, "SecurityException from ACTION_VIEW startActivity", e);
                 }
             }
+        }
+    }
+
+    /** Safely deletes a single MediaStore URI created during the current test run, after
+     *  verifying both tracker ownership and MediaStore location containment.
+     */
+    public boolean deleteRunScopedMediaUri(Uri uri, TestRunStoragePolicy.RunMediaTracker tracker) {
+        if( uri == null || tracker == null || !tracker.isTrackedUri(uri.toString()) ) {
+            return false;
+        }
+        ContentResolver resolver = context.getContentResolver();
+        String[] projection = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                ? new String[]{MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DATA}
+                : new String[]{MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATA};
+        TestRunStoragePolicy.MediaEntry entry = null;
+        try (Cursor cursor = resolver.query(uri, projection, null, null, null)) {
+            if( cursor != null && cursor.moveToFirst() ) {
+                String displayName = null;
+                String relativePath = null;
+                String filePath = null;
+                int nameIdx = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME);
+                if( nameIdx >= 0 ) {
+                    displayName = cursor.getString(nameIdx);
+                }
+                if( Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ) {
+                    int relIdx = cursor.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH);
+                    if( relIdx >= 0 ) {
+                        relativePath = cursor.getString(relIdx);
+                    }
+                }
+                int dataIdx = cursor.getColumnIndex(MediaStore.MediaColumns.DATA);
+                if( dataIdx >= 0 ) {
+                    filePath = cursor.getString(dataIdx);
+                }
+                entry = new TestRunStoragePolicy.MediaEntry(uri.toString(), displayName, relativePath, filePath);
+            }
+        }
+        catch(Exception e) {
+            MyDebug.logStackTrace(TAG, "failed to verify tracked URI before deletion: " + uri, e);
+            return false;
+        }
+        String dcimRoot = getBaseFolder().getAbsolutePath();
+        if( !tracker.canDelete(entry, dcimRoot) ) {
+            if( MyDebug.LOG )
+                Log.w(TAG, "blocked deletion outside test run " + tracker.getRunId() + ": " + uri);
+            return false;
+        }
+        try {
+            return resolver.delete(uri, null, null) > 0;
+        }
+        catch(Exception e) {
+            MyDebug.logStackTrace(TAG, "failed to delete tracked run URI: " + uri, e);
+            return false;
         }
     }
 }

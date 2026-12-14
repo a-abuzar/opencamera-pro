@@ -190,6 +190,8 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
     private static final int CHOOSE_GHOST_IMAGE_SAF_CODE = 43;
     private static final int CHOOSE_LOAD_SETTINGS_SAF_CODE = 44;
 
+    public static final String EXTRA_TEST_RUN_ID = "pro_test_run_id";
+
     // for testing; must be volatile for test project reading the state
     // n.b., avoid using static, as static variables are shared between different instances of an application,
     // and won't be reset in subsequent tests in a suite!
@@ -261,9 +263,13 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         if( MyDebug.LOG )
             Log.d(TAG, "onCreate: time after setting default preference values: " + (System.currentTimeMillis() - debug_time));
 
+        String requestedTestRunId = null;
         if( getIntent() != null && getIntent().getExtras() != null ) {
             // whether called from testing
             is_test = getIntent().getExtras().getBoolean("test_project");
+            if( BuildConfig.DEBUG ) {
+                requestedTestRunId = getIntent().getExtras().getString(EXTRA_TEST_RUN_ID);
+            }
             if( MyDebug.LOG )
                 Log.d(TAG, "is_test: " + is_test);
         }
@@ -311,6 +317,9 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         mainUI = new MainUI(this);
         manualSeekbars = new ManualSeekbars();
         applicationInterface = new MyApplicationInterface(this, savedInstanceState);
+        if( requestedTestRunId != null ) {
+            applicationInterface.getStorageUtils().setTestRunId(requestedTestRunId);
+        }
         if( MyDebug.LOG )
             Log.d(TAG, "onCreate: time after creating application interface: " + (System.currentTimeMillis() - debug_time));
         textFormatter = new TextFormatter(this);
@@ -1099,35 +1108,29 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
     private static String getOnlineHelpUrl(String append) {
         if( MyDebug.LOG )
             Log.d(TAG, "getOnlineHelpUrl: " + append);
-        // if we change this, remember that any page linked to must abide by Google Play developer policies!
-        // also if we change this method name or where it's located, remember to update the mention in
-        // opencamera_source.txt
-        //return "https://opencamera.sourceforge.io/" + append;
-        return "https://opencamera.org.uk/" + append;
+        // Derivative fork documentation, privacy notice, and upstream GPL/attribution links.
+        // Method name/location kept aligned with opencamera_source.txt and README.md.
+        return "https://github.com/a-abuzar/opencamera-pro" + append;
     }
 
     void launchOnlineHelp() {
         if( MyDebug.LOG )
             Log.d(TAG, "launchOnlineHelp");
-        // if we change this, remember that any page linked to must abide by Google Play developer policies!
-        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getOnlineHelpUrl("")));
+        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getOnlineHelpUrl("#readme")));
         startActivity(browserIntent);
     }
 
     void launchOnlinePrivacyPolicy() {
         if( MyDebug.LOG )
             Log.d(TAG, "launchOnlinePrivacyPolicy");
-        // if we change this, remember that any page linked to must abide by Google Play developer policies!
-        //Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getOnlineHelpUrl("index.html#privacy")));
-        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getOnlineHelpUrl("privacy_oc.html")));
+        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getOnlineHelpUrl("/blob/main/PRIVACY.md")));
         startActivity(browserIntent);
     }
 
     void launchOnlineLicences() {
         if( MyDebug.LOG )
             Log.d(TAG, "launchOnlineLicences");
-        // if we change this, remember that any page linked to must abide by Google Play developer policies!
-        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getOnlineHelpUrl("#licence")));
+        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(getOnlineHelpUrl("/blob/main/CREDITS.md")));
         startActivity(browserIntent);
     }
 

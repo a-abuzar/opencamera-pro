@@ -109,10 +109,16 @@ def build_fingerprint(issue_elem: ET.Element, repo_root: Path) -> LintFingerprin
 
     # For MissingTranslation, the XML message already names the string key and missing
     # locales; omitting errorLine1 avoids false positives when editing existing English copy.
+    # For Typos on XML <string name="..."> lines, normalizing to the resource key keeps
+    # pre-existing typo findings stable across brand text edits while catching new typos.
+    raw_context = normalize_whitespace(issue_elem.attrib.get("errorLine1"))
     if issue_id == "MissingTranslation":
         norm_context = ""
+    elif issue_id == "Typos":
+        match = re.match(r'^<string\s+name="([^"]+)"', raw_context)
+        norm_context = f'<string name="{match.group(1)}">' if match else raw_context
     else:
-        norm_context = normalize_whitespace(issue_elem.attrib.get("errorLine1"))
+        norm_context = raw_context
 
     rel_paths = sorted(
         normalize_relative_path(loc.attrib.get("file", ""), repo_root)

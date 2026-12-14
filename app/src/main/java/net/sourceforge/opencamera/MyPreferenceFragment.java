@@ -393,8 +393,11 @@ public class MyPreferenceFragment extends PreferenceFragment implements OnShared
                         catch(NameNotFoundException e) {
                             MyDebug.logStackTrace(TAG, "NameNotFoundException exception trying to get version number", e);
                         }
-                        about_string.append("Open Camera v");
+                        about_string.append(MyPreferenceFragment.this.getActivity().getString(R.string.app_name));
+                        about_string.append(" v");
                         about_string.append(version);
+                        about_string.append("\nDerived from Open Camera (GPL-3.0-or-later) by Mark Harman and contributors");
+                        about_string.append("\nSource: https://github.com/a-abuzar/opencamera-pro");
                         about_string.append("\nCode: ");
                         about_string.append(version_code);
                         about_string.append("\nPackage: ");
@@ -677,7 +680,7 @@ public class MyPreferenceFragment extends PreferenceFragment implements OnShared
 
                         about_string.append("\nUsing SAF?: ");
                         about_string.append(sharedPreferences.getBoolean(PreferenceKeys.UsingSAFPreferenceKey, false));
-                        String save_location = sharedPreferences.getString(PreferenceKeys.SaveLocationPreferenceKey, "OpenCamera");
+                        String save_location = sharedPreferences.getString(PreferenceKeys.SaveLocationPreferenceKey, StorageUtils.DEFAULT_SAVE_FOLDER);
                         about_string.append("\nSave Location: ");
                         about_string.append(save_location);
                         String save_location_saf = sharedPreferences.getString(PreferenceKeys.SaveLocationSAFPreferenceKey, "");

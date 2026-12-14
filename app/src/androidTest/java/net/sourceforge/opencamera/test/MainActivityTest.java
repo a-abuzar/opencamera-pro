@@ -20,6 +20,7 @@ import net.sourceforge.opencamera.TestUtils;
 //import net.sourceforge.opencamera.HDRProcessor;
 //import net.sourceforge.opencamera.HDRProcessorException;
 //import net.sourceforge.opencamera.ImageSaver;
+import net.sourceforge.opencamera.BuildConfig;
 import net.sourceforge.opencamera.MainActivity;
 //import net.sourceforge.opencamera.MyApplicationInterface;
 import net.sourceforge.opencamera.PreferenceKeys;
@@ -71,7 +72,7 @@ public class MainActivityTest extends ActivityInstrumentationTestCase2<MainActiv
 
     public MainActivityTest() {
         //noinspection deprecation
-        super("net.sourceforge.opencamera", MainActivity.class);
+        super(BuildConfig.APPLICATION_ID, MainActivity.class);
     }
 
     private static Intent createDefaultIntent() {
