@@ -22,11 +22,11 @@ Only the lead edits this section and the task checkboxes. Keep it short. Update 
 
 | Field | Current value |
 |---|---|
-| Phase / next task | 00 / milestone review & merge into `main`, then 01a — isolate packages |
-| Work branch | `codex/a35-00-baseline` from `main` (`3efe4ded0d28`) |
-| Last verified source | `08de8ff8` (`00b` on `codex/a35-00-baseline`, from `main` `3efe4ded0d28`) |
-| Completed Pro tasks | 00a (PC passed), 00b (PC & CI passed), 00c (PC passed) |
-| PC evidence, 2026-12-14 | 00b CI passed (`Android CI` run `49224600224`, 73 tasks, 4/4 Python tests, lint 747 vs 747 vs `3efe4ded`); 00c PC passed: verified Android 14+ `startActivityAndCollapse(PendingIntent)` guards in all 3 tile services, mapped `Preview.RefreshPreviewBitmapTask` `WrongThread` reads (`Preview.java:8855,8867`) to 04d, and audited 643 `MissingTranslation` gaps in [INHERITED_RISKS.md](docs/INHERITED_RISKS.md) |
+| Phase / next task | 01 / 01a — isolate packages (after Phase 00 merge to `main`) |
+| Work branch | `codex/a35-00-baseline` (merging into `main`; next: `codex/a35-01-isolation`) |
+| Last verified source | `840b5f9a` (`00c` on `codex/a35-00-baseline`, from `main` `3efe4ded0d28`) |
+| Completed Pro tasks | 00a (PC passed), 00b (PC & CI passed), 00c (PC & CI passed; independent review PASS) |
+| PC evidence, 2026-12-14 | Phase 00 verified: Android CI `49225190491` passed (73 Gradle tasks, 28/28 `UnitTest`, 4/4 Python lint-checker tests, 747 vs 747 CI lint issues vs `3efe4ded`); Windows recheck passed (28/28 `UnitTest`, 745 vs 745 local lint issues); independent review PASS |
 | A35 evidence | No USB camera test yet. Lens access, RAW, resolution and exposure support are unknown |
 | Blockers / unfinished changes | Baseline APKs still use the original package IDs. Do not install them on the phone |
 | Decisions to retain | Natural by default, handheld Motion and Night separate, compact Pro strip, Classic fallback, personal signed release |
