@@ -22,11 +22,11 @@ Only the lead edits this section and the task checkboxes. Keep it short. Update 
 
 | Field | Current value |
 |---|---|
-| Phase / next task | 00 / 00b — make regressions visible |
+| Phase / next task | 00 / 00c — map inherited risks |
 | Work branch | `codex/a35-00-baseline` from `main` (`3efe4ded0d28`) |
-| Last verified source | `3efe4ded0d28`, based on upstream `9f586f34` |
-| Completed Pro tasks | 00a (PC passed) |
-| PC evidence, 2026-12-14 | 00a PC passed: both debug APKs built (`net.sourceforge.opencamera` and `.test`, rejected by Pro package check, not installed); 28/28 unit tests passed, 0 skipped; lint 648 errors and 97 warnings matching starting baseline |
+| Last verified source | `f611c2b3` (`00a` on `codex/a35-00-baseline`, from `main` `3efe4ded0d28`) |
+| Completed Pro tasks | 00a (PC passed), 00b (PC passed; verifying remote CI on push) |
+| PC evidence, 2026-12-14 | 00b PC passed: added `.github/workflows/android-ci.yml`, `scripts/check_lint_regressions.py`, unit tests (3/3 passed) and `config/lint/baseline-debug.json`; clean lint matched 745 baseline findings (648 errors, 97 warnings) and temporary probe string failed comparison with exit code 1 (+1 MissingTranslation, +1 UnusedResources) before revert |
 | A35 evidence | No USB camera test yet. Lens access, RAW, resolution and exposure support are unknown |
 | Blockers / unfinished changes | Baseline APKs still use the original package IDs. Do not install them on the phone |
 | Decisions to retain | Natural by default, handheld Motion and Night separate, compact Pro strip, Classic fallback, personal signed release |
@@ -79,7 +79,7 @@ Each numbered phase is a merge milestone. Unless explicitly independent, start w
 ### 00 — Reproduce the starting point
 
 - [x] **00a · Establish the baseline.** Check the fork and branch, preserve this file and run the Windows build below on the unmodified app. **Verify** the APK identities, unit test counts and lint differences against the starting report. Resolve any reproducible build failure before feature work. Do not install either baseline APK.
-- [ ] **00b · Make regressions visible.** Add a GitHub Actions workflow for pushes to work branches and pull requests into `main`. Use JDK 17, SDK 36, build tools 35.0.1, the wrapper and both test compilations. Check new lint findings by stable issue ID, relative path and normalized message or source context, preserving duplicate counts. **Verify** a clean checkout passes and a temporary new issue fails comparison. Keep existing findings visible. Never suppress whole lint categories.
+- [x] **00b · Make regressions visible.** Add a GitHub Actions workflow for pushes to work branches and pull requests into `main`. Use JDK 17, SDK 36, build tools 35.0.1, the wrapper and both test compilations. Check new lint findings by stable issue ID, relative path and normalized message or source context, preserving duplicate counts. **Verify** a clean checkout passes and a temporary new issue fails comparison. Keep existing findings visible. Never suppress whole lint categories.
 - [ ] **00c · Map inherited risks.** Review the two `WrongThread` findings in `Preview.RefreshPreviewBitmapTask`, three quick-settings tile deprecations and existing translation gaps. **Verify** Android 14+ tile calls remain guarded, document where the preview reads occur and assign their repair to 04d. Keep translation work scoped to affected resources.
 
 ### 01 — Protect the owner's installation and media
