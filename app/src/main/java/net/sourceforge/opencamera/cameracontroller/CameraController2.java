@@ -1117,6 +1117,43 @@ public class CameraController2 extends CameraController {
         }
     }
 
+    /** Shared device blocklist for problematic Camera2 vendor extensions. */
+    public static boolean isVendorExtensionsBlocked(String model) {
+        if( model == null ) {
+            return false;
+        }
+        String buildModel = model.toLowerCase(Locale.US);
+        return buildModel.contains("nokia g42 5g") ||
+                buildModel.contains("hmd fusion") ||
+                buildModel.contains("hmd skyline") ||
+                buildModel.contains("pixel 5a");
+    }
+
+    /** Policy exclusion check matching Preview.supportsCameraExtension(int). */
+    @RequiresApi(api = Build.VERSION_CODES.S)
+    public static boolean isExtensionPolicyBlocked(int extension) {
+        return extension == CameraExtensionCharacteristics.EXTENSION_HDR;
+    }
+
+    /** Human-readable name for a Camera2 CameraExtensionCharacteristics constant. */
+    @RequiresApi(api = Build.VERSION_CODES.S)
+    public static String extensionIdToName(int extension) {
+        switch( extension ) {
+            case CameraExtensionCharacteristics.EXTENSION_AUTOMATIC:
+                return "AUTO";
+            case CameraExtensionCharacteristics.EXTENSION_FACE_RETOUCH:
+                return "FACE_RETOUCH";
+            case CameraExtensionCharacteristics.EXTENSION_BOKEH:
+                return "BOKEH";
+            case CameraExtensionCharacteristics.EXTENSION_HDR:
+                return "HDR";
+            case CameraExtensionCharacteristics.EXTENSION_NIGHT:
+                return "NIGHT";
+            default:
+                return "EXTENSION_" + extension;
+        }
+    }
+
     /** Opens the camera device.
      * @param context Application context.
      * @param cameraId Which camera to open (must be between 0 and CameraControllerManager2.getNumberOfCameras()-1).
@@ -1153,10 +1190,7 @@ public class CameraController2 extends CameraController {
         String build_model = Build.MODEL.toLowerCase(Locale.US);
         this.is_samsung_galaxy_s = is_samsung && ( build_model.contains("sm-g") || build_model.contains("sm-s") );
         this.is_samsung_galaxy_f = is_samsung && build_model.contains("sm-f");
-        this.block_vendor_extensions = build_model.contains("nokia g42 5g") ||
-                build_model.contains("hmd fusion") ||
-                build_model.contains("hmd skyline") ||
-                build_model.contains("pixel 5a");
+        this.block_vendor_extensions = isVendorExtensionsBlocked(Build.MODEL);
         if( MyDebug.LOG ) {
             Log.d(TAG, "is_samsung: " + is_samsung);
             Log.d(TAG, "is_samsung_galaxy_s: " + is_samsung_galaxy_s);

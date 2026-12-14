@@ -23,6 +23,21 @@ public class CameraControllerManager2 extends CameraControllerManager {
         this.context = context;
     }
 
+    /** Returns logical framework camera IDs safely without throwing on driver bugs. */
+    public String[] getCameraIdListSafe() {
+        CameraManager manager = (CameraManager)context.getSystemService(Context.CAMERA_SERVICE);
+        if( manager == null ) {
+            return null;
+        }
+        try {
+            return manager.getCameraIdList();
+        }
+        catch(Throwable e) {
+            MyDebug.logStackTrace(TAG, "exception trying to get camera ids", e);
+            return null;
+        }
+    }
+
     @Override
     public int getNumberOfCameras() {
         CameraManager manager = (CameraManager)context.getSystemService(Context.CAMERA_SERVICE);
@@ -146,7 +161,7 @@ public class CameraControllerManager2 extends CameraControllerManager {
      * @return The width and height of the returned size represent the x and y view angles in
      *         degrees.
      */
-    static SizeF computeViewAngles(CameraCharacteristics characteristics) {
+    public static SizeF computeViewAngles(CameraCharacteristics characteristics) {
         // Note this is an approximation (see http://stackoverflow.com/questions/39965408/what-is-the-android-camera2-api-equivalent-of-camera-parameters-gethorizontalvie ).
         // This does not take into account the aspect ratio of the preview or camera, it's up to the caller to do this (e.g., see Preview.getViewAngleX(), getViewAngleY()).
         Rect active_size = characteristics.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
@@ -182,7 +197,7 @@ public class CameraControllerManager2 extends CameraControllerManager {
      * From Android N, higher levels than "FULL" are possible, that will have higher integer values.
      * Also see https://sourceforge.net/p/opencamera/tickets/141/ .
      */
-    static boolean isHardwareLevelSupported(CameraCharacteristics c, int requiredLevel) {
+    public static boolean isHardwareLevelSupported(CameraCharacteristics c, int requiredLevel) {
         int deviceLevel = c.get(CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL);
         if( MyDebug.LOG ) {
             switch (deviceLevel) {
@@ -221,6 +236,27 @@ public class CameraControllerManager2 extends CameraControllerManager {
         }
 
         return requiredLevel <= deviceLevel;
+    }
+
+    /** Maps CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL to a stable label. */
+    public static String hardwareLevelToString(Integer deviceLevel) {
+        if( deviceLevel == null ) {
+            return "UNKNOWN";
+        }
+        switch( deviceLevel ) {
+            case CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_LEGACY:
+                return "LEGACY";
+            case CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_LIMITED:
+                return "LIMITED";
+            case CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_FULL:
+                return "FULL";
+            case CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_3:
+                return "LEVEL_3";
+            case CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_EXTERNAL:
+                return "EXTERNAL";
+            default:
+                return "UNKNOWN";
+        }
     }
 
     /* Rather than allowing Camera2 API on all Android 5+ devices, we restrict it to certain cases.

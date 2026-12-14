@@ -22,15 +22,15 @@ Only the lead edits this section and the task checkboxes. Keep it short. Update 
 
 | Field | Current value |
 |---|---|
-| Phase / next task | 01 / Phase 01 final review & merge -> 02 / 02a |
-| Work branch | `codex/a35-01-isolation` from `main` (`b38495df`) |
-| Last verified source | `a4ae28dc` + `01d` (`codex/a35-01-isolation`, from `main` `b38495df`) |
-| Completed Pro tasks | 00a–00c (merged to `main`), 01a (PC passed), 01b (PC & A35 passed), 01c (PC & A35 passed), 01d (PC & A35 passed) |
-| PC evidence, 2026-12-14 | 01d PC passed: 32/32 unit tests (`28 UnitTest` + `4 StorageIsolationTest`), 5/5 Python lint-checker tests, `aapt` verified `com.aabuzar.opencamerapro.debug` & `.test` targets, lint 745 vs 745 against `main` (`b38495df`, 0 regressions) |
-| A35 evidence | `SM-A356E` (Android 17, SDK 37): `Pro Test` & `.test` installed side-by-side without touching `net.sourceforge.opencamera`; `A35SmokeTest` 2/2 passed (17.683s); Camera2 active; reference JPEG `4080x3060` (2,064,745 B, ISO 30, exp ~1/136s) saved to `DCIM/OpenCameraProTest/<run-id>`; tracked second shot deleted while untracked reference & `DCIM/OpenCamera` stayed intact; launchToPreview 1213ms, save 777ms, ready 780ms |
-| Blockers / unfinished changes | None; running Phase 01 CI & independent review before merging into `main` |
+| Phase / next task | 02 / 02b — build pure-Java capability resolver |
+| Work branch | `codex/a35-02-capabilities` from `main` (`2255834a`) |
+| Last verified source | `2255834a` (`Phase 01` merged on `main`) |
+| Completed Pro tasks | 00a–00c (merged to `main`), 01a–01d (merged to `main`), 02a (PC passed; A35 discovery check in 02c) |
+| PC evidence, 2026-12-14 | 02a PC passed: 38/38 unit tests (`28 UnitTest` + `4 StorageIsolationTest` + `6 CapabilityDiscoveryTest`), compiled `:app:assembleDebug` & `:app:assembleDebugAndroidTest`, lint 745 vs 745 against `main` (`2255834a`, 0 regressions) |
+| A35 evidence | `SM-A356E` (Android 17, SDK 37): `Pro Test` & `.test` baseline `A35SmokeTest` 2/2 passed (Phase 01); 02a–02c device report run scheduled in 02c |
+| Blockers / unfinished changes | None (`02b` next on `codex/a35-02-capabilities`) |
 | Decisions to retain | Natural by default, handheld Motion and Night separate, compact Pro strip, Classic fallback, personal signed release |
-| Next owner action | None right now — completing Phase 01 CI/review/merge and continuing autonomously to Phase 02 |
+| Next owner action | None right now — continuing autonomously with 02b capability resolver |
 
 ## Operating rules for Gemini
 
@@ -91,7 +91,7 @@ Each numbered phase is a merge milestone. Unless explicitly independent, start w
 
 ### 02 — Discover this A35
 
-- [ ] **02a · Enumerate capabilities.** Extend existing discovery after permission grant. Record model, Android version, firmware build, backend, facing, logical and physical IDs, focal lengths, sensor size, zoom ranges, output sizes and formats, AE/AF/AWB controls, flash, stabilization, extensions, encoder profiles, available motion sensors and audio inputs. **Verify** null, limited, disconnected and permission-denied cases with fixtures. Never request microphone permission solely for discovery.
+- [x] **02a · Enumerate capabilities.** Extend existing discovery after permission grant. Record model, Android version, firmware build, backend, facing, logical and physical IDs, focal lengths, sensor size, zoom ranges, output sizes and formats, AE/AF/AWB controls, flash, stabilization, extensions, encoder profiles, available motion sensors and audio inputs. **Verify** null, limited, disconnected and permission-denied cases with fixtures. Never request microphone permission solely for discovery.
 - [ ] **02b · Build the resolver.** Implement the capability policy above, including support reasons and an action to return to safe Auto. Unit-test manual exposure, RAW, JPEG_R, burst, maximum resolution, physical streams, high-speed video and extension exclusions. **Verify** a mode switch cannot retain an incompatible request.
 - [ ] **02c · Generate a local report.** Add a read-only capabilities screen with explicit local export. Distinguish advertised support from successful, failed and pending captures. Exclude device serials, personal paths, GPS and media. **Verify** on the actual A35 using a normal launch and the debug test. Record the usable lens list and conservative default profile. Never commit the raw report.
 

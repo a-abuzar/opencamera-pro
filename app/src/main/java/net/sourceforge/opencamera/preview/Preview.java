@@ -186,6 +186,7 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
     private final CameraControllerManager camera_controller_manager;
     private CameraController camera_controller;
     private final Map<String, CameraController.CameraFeaturesCache> camera_features_caches = new Hashtable<>(); // cache for CameraController2
+    private volatile CameraController.CameraFeatures last_camera_features;
     enum CameraOpenState {
         CAMERAOPENSTATE_CLOSED, // have yet to attempt to open the camera (either at all, or since the camera was closed)
         CAMERAOPENSTATE_OPENING, // the camera is currently being opened (on a background thread)
@@ -2508,6 +2509,7 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
             if( MyDebug.LOG )
                 Log.d(TAG, "grab info from parameters");
             CameraController.CameraFeatures camera_features = camera_controller.getCameraFeatures();
+            this.last_camera_features = camera_features;
 
             this.minimum_focus_distance = camera_features.minimum_focus_distance;
             this.supports_face_detection = camera_features.supports_face_detection;
@@ -7752,11 +7754,21 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
         return this.supports_burst;
     }
 
+    /** Returns the cached CameraFeatures for the currently open camera, or null if closed. */
+    public CameraController.CameraFeatures getLastCameraFeatures() {
+        return camera_controller != null ? last_camera_features : null;
+    }
+
+    /** Returns the cached extension metadata for a logical framework camera ID, if available. */
+    public CameraController.CameraFeaturesCache getCameraFeaturesCache(String cameraIdS) {
+        return cameraIdS != null ? camera_features_caches.get(cameraIdS) : null;
+    }
+
     /** Whether the Camera vendor extension is supported (see
      * https://developer.android.com/reference/android/hardware/camera2/CameraExtensionCharacteristics ).
      */
     public boolean supportsCameraExtension(int extension) {
-        if( extension == CameraExtensionCharacteristics.EXTENSION_HDR ) {
+        if( Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && CameraController2.isExtensionPolicyBlocked(extension) ) {
             // blocked for now, as have yet to be able to test this (seems to have no effect on Galaxy S10e;
             // not available on Pixel 6 Pro or Galaxy S24+)
             return false;

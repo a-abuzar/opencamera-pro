@@ -73,6 +73,14 @@ public abstract class CameraController {
         final Map<Integer, List<android.util.Size>> extension_picture_sizes_map; // key is extension
         final Map<Integer, List<android.util.Size>> extension_preview_sizes_map; // key is extension
 
+        public List<android.util.Size> getExtensionPictureSizes(int extension) {
+            return extension_picture_sizes_map != null ? extension_picture_sizes_map.get(extension) : null;
+        }
+
+        public List<android.util.Size> getExtensionPreviewSizes(int extension) {
+            return extension_preview_sizes_map != null ? extension_preview_sizes_map.get(extension) : null;
+        }
+
         CameraFeaturesCache(CameraFeatures camera_features, Map<Integer, List<android.util.Size>> extension_picture_sizes_map, Map<Integer, List<android.util.Size>> extension_preview_sizes_map) {
             if( camera_features.supported_extensions != null )
                 this.supported_extensions = new ArrayList<>(camera_features.supported_extensions);

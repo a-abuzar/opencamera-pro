@@ -3,6 +3,9 @@ package net.sourceforge.opencamera;
 import net.sourceforge.opencamera.cameracontroller.CameraController;
 import net.sourceforge.opencamera.cameracontroller.CameraControllerManager;
 import net.sourceforge.opencamera.cameracontroller.CameraControllerManager2;
+import net.sourceforge.opencamera.capabilities.AndroidCapabilityDiscoverySource;
+import net.sourceforge.opencamera.capabilities.CapabilityEnumerator;
+import net.sourceforge.opencamera.capabilities.DeviceCapabilitySnapshot;
 import net.sourceforge.opencamera.preview.Preview;
 import net.sourceforge.opencamera.preview.VideoProfile;
 import net.sourceforge.opencamera.remotecontrol.BluetoothRemoteControl;
@@ -146,6 +149,10 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
     private ValueAnimator gallery_save_anim;
     private boolean last_continuous_fast_burst; // whether the last photo operation was a continuous_fast_burst
     private Future<?> update_gallery_future;
+    private final Object capabilitySnapshotLock = new Object();
+    private volatile DeviceCapabilitySnapshot capabilitySnapshot;
+    private ExecutorService capabilityDiscoveryExecutor;
+    private Future<?> capabilityDiscoveryFuture;
 
     private TextToSpeech textToSpeech;
     private boolean textToSpeechSuccess;
@@ -1083,6 +1090,17 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
 
         // we stop location listening in onPause, but done here again just to be certain!
         applicationInterface.getLocationSupplier().freeLocationListeners();
+
+        synchronized( capabilitySnapshotLock ) {
+            if( capabilityDiscoveryFuture != null ) {
+                capabilityDiscoveryFuture.cancel(true);
+                capabilityDiscoveryFuture = null;
+            }
+            if( capabilityDiscoveryExecutor != null ) {
+                capabilityDiscoveryExecutor.shutdownNow();
+                capabilityDiscoveryExecutor = null;
+            }
+        }
 
         super.onDestroy();
         if( MyDebug.LOG )
@@ -5472,6 +5490,8 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
 
         this.getApplicationInterface().getDrawPreview().setDimPreview(false);
 
+        refreshCapabilitySnapshotAsync();
+
         if( push_switched_camera ) {
             push_switched_camera = false;
             View switchCameraButton = findViewById(R.id.switch_camera);
@@ -6353,6 +6373,68 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
 
     public boolean hasThumbnailAnimation() {
         return this.applicationInterface.hasThumbnailAnimation();
+    }
+
+    /** Returns the latest immutable hardware capability snapshot, enumerating once synchronously
+     *  if discovery has not completed yet. Never requests audio permission.
+     */
+    public DeviceCapabilitySnapshot getCapabilitySnapshot() {
+        DeviceCapabilitySnapshot snap = capabilitySnapshot;
+        if( snap == null ) {
+            return refreshCapabilitySnapshotSync();
+        }
+        return snap;
+    }
+
+    /** Refreshes the immutable device capability snapshot synchronously on the calling thread. */
+    public DeviceCapabilitySnapshot refreshCapabilitySnapshotSync() {
+        synchronized( capabilitySnapshotLock ) {
+            final boolean usingCamera2 = preview != null && preview.getCameraController() != null
+                    ? preview.usingCamera2API()
+                    : (applicationInterface != null && applicationInterface.useCamera2());
+            AndroidCapabilityDiscoverySource source = new AndroidCapabilityDiscoverySource(
+                    this,
+                    usingCamera2,
+                    new AndroidCapabilityDiscoverySource.ActiveCameraContextProvider() {
+                        @Override
+                        public CameraController.CameraFeatures getActiveCameraFeatures(int appCameraIndex, String physicalCameraId) {
+                            if( preview == null || preview.getCameraController() == null || preview.getCameraId() != appCameraIndex ) {
+                                return null;
+                            }
+                            String activePhys = applicationInterface != null ? applicationInterface.getCameraIdSPhysicalPref() : null;
+                            boolean physMatch = (physicalCameraId == null && activePhys == null)
+                                    || (physicalCameraId != null && physicalCameraId.equals(activePhys));
+                            return physMatch ? preview.getLastCameraFeatures() : null;
+                        }
+
+                        @Override
+                        public CameraController.CameraFeaturesCache getCameraFeaturesCache(String frameworkId) {
+                            return preview != null ? preview.getCameraFeaturesCache(frameworkId) : null;
+                        }
+                    }
+            );
+            DeviceCapabilitySnapshot refreshed = CapabilityEnumerator.enumerate(source);
+            capabilitySnapshot = refreshed;
+            return refreshed;
+        }
+    }
+
+    /** Refreshes the device capability snapshot on a single-thread background executor. */
+    public void refreshCapabilitySnapshotAsync() {
+        if( isFinishing() || isDestroyed() ) {
+            return;
+        }
+        synchronized( capabilitySnapshotLock ) {
+            if( capabilityDiscoveryExecutor == null || capabilityDiscoveryExecutor.isShutdown() ) {
+                capabilityDiscoveryExecutor = Executors.newSingleThreadExecutor();
+            }
+            capabilityDiscoveryFuture = capabilityDiscoveryExecutor.submit(new Runnable() {
+                @Override
+                public void run() {
+                    refreshCapabilitySnapshotSync();
+                }
+            });
+        }
     }
 
     /*public boolean testHasNotification() {

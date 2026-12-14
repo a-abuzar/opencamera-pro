@@ -248,6 +248,7 @@ public class PermissionHandler {
                     if( MyDebug.LOG )
                         Log.d(TAG, "camera permission granted");
                     main_activity.getPreview().retryOpenCamera();
+                    main_activity.refreshCapabilitySnapshotAsync();
                 }
                 else {
                     if( MyDebug.LOG )
