@@ -1086,4 +1086,15 @@
             <li>Built on Open Camera 1.57 (wheels for manual exposure, pre-shot icon, and fixes).\n</li>
         </ul>
     </string>
+
+    <string name="preference_device_capabilities" translatable="false">Device capabilities</string>
+    <string name="preference_device_capabilities_summary" translatable="false">Inspect verified lenses, policy status, and export a local report</string>
+    <string name="capability_report_loading" translatable="false">Enumerating camera and sensor capabilities...</string>
+    <string name="capability_report_export" translatable="false">Export local report</string>
+    <string name="capability_report_copy" translatable="false">Copy summary</string>
+    <string name="capability_report_close" translatable="false">Close</string>
+    <string name="capability_report_ready_fmt" translatable="false">Status: %1$s | Pass: %2$d | Fail: %3$d | Pending: %4$d | Blocked: %5$d</string>
+    <string name="capability_report_exported_fmt" translatable="false">Saved to app reports folder: %1$s</string>
+    <string name="capability_report_export_failed" translatable="false">Failed to write local capability report.</string>
+    <string name="capability_report_copied" translatable="false">Summary copied to clipboard.</string>
 </resources>

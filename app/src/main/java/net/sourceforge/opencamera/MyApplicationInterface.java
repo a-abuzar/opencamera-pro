@@ -2774,6 +2774,16 @@ public class MyApplicationInterface extends BasicApplicationInterface {
     @Override
     public void onPhotoError() {
         main_activity.getPreview().showToast(null, R.string.failed_to_take_picture);
+        main_activity.recordCaptureVerificationResult(
+                main_activity.getPreview().getCameraId(),
+                getCameraIdSPhysicalPref(),
+                getPhotoMode(),
+                main_activity.getPreview().isVideo(),
+                getRawPref(),
+                getJpegRPref(),
+                !getISOPref().equals("auto"),
+                false,
+                "onPhotoError");
     }
 
     @Override
@@ -2939,6 +2949,17 @@ public class MyApplicationInterface extends BasicApplicationInterface {
         // call this, so that if pause-preview-after-taking-photo option is set, we remove the "taking photo" border indicator straight away
         // also even for normal (not pausing) behaviour, good to remove the border asap
         drawPreview.cameraInOperation(false);
+
+        main_activity.recordCaptureVerificationResult(
+                main_activity.getPreview().getCameraId(),
+                getCameraIdSPhysicalPref(),
+                photo_mode,
+                main_activity.getPreview().isVideo(),
+                getRawPref(),
+                getJpegRPref(),
+                !getISOPref().equals("auto"),
+                true,
+                photo_mode.name());
     }
 
     @Override

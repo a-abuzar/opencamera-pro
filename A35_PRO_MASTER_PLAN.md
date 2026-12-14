@@ -22,15 +22,15 @@ Only the lead edits this section and the task checkboxes. Keep it short. Update 
 
 | Field | Current value |
 |---|---|
-| Phase / next task | 02 / 02c — generate local capabilities report & run A35 discovery check |
+| Phase / next task | 02 / 02c — run capabilities screen & `A35SmokeTest` on Galaxy A35 USB |
 | Work branch | `codex/a35-02-capabilities` from `main` (`2255834a`) |
-| Last verified source | `94e668bd` (`02a` on `codex/a35-02-capabilities`, from `main` `2255834a`) |
-| Completed Pro tasks | 00a–00c (merged to `main`), 01a–01d (merged to `main`), 02a (PC passed; A35 pending 02c), 02b (PC passed) |
-| PC evidence, 2026-12-14 | 02b PC passed: 44/44 unit tests (`28 UnitTest` + `4 StorageIsolationTest` + `6 CapabilityDiscoveryTest` + `6 CapabilityResolverTest`), compiled `:app:assembleDebug` & `:app:assembleDebugAndroidTest`, lint 745 (`Error=648, Warning=97`) vs 745 |
-| A35 evidence | `SM-A356E` (Android 17, SDK 37): `Pro Test` & `.test` baseline `A35SmokeTest` 2/2 passed (Phase 01); 02a–02c device report run scheduled in 02c |
-| Blockers / unfinished changes | None (`02c` next on `codex/a35-02-capabilities`) |
+| Last verified source | `8d0b77ae` (`02b` on `codex/a35-02-capabilities`, from `main` `2255834a`) |
+| Completed Pro tasks | 00a–00c (merged to `main`), 01a–01d (merged to `main`), 02a (PC passed; A35 pending 02c), 02b (PC & CI passed) |
+| PC evidence, 2026-12-14 | 02c PC passed: 46/46 unit tests (`28 UnitTest` + `4 StorageIsolationTest` + `6 CapabilityDiscoveryTest` + `6 CapabilityResolverTest` + `2 CapabilityReportTest`), compiled `:app:assembleDebug` & `:app:assembleDebugAndroidTest`, `aapt` verified `com.aabuzar.opencamerapro.debug` & `.test`, lint 745 vs 745 against `main` (`2255834a`, 0 regressions); 02a CI `49252537300` & 02b CI `49253339362` passed |
+| A35 evidence | `SM-A356E` (Android 17, SDK 37): `Pro Test` & `.test` Phase 01 `A35SmokeTest` 2/2 passed; USB currently disconnected for `02c` device run |
+| Blockers / unfinished changes | `02c` awaiting USB attachment of Galaxy A35 (`adb devices -l` empty); `[ ] 02c` stays pending & `codex/a35-02-capabilities` stays unmerged until A35 verification |
 | Decisions to retain | Natural by default, handheld Motion and Night separate, compact Pro strip, Classic fallback, personal signed release |
-| Next owner action | None right now — building 02c read-only capabilities screen & local export |
+| Next owner action | Reconnect the Galaxy A35 over USB with USB debugging enabled and point it at a non-sensitive scene so I can install updated `Pro Test`, run `A35SmokeTest` (`test01`–`test03`), inspect Settings -> `Device capabilities` -> Export local report, and record the usable lens list & conservative default profile (next command: `adb devices -l`, package/hash check, `adb -s $serial install -r -t`, `am instrument ... A35SmokeTest`) |
 
 ## Operating rules for Gemini
 

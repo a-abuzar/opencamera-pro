@@ -29,8 +29,19 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import net.sourceforge.opencamera.cameracontroller.CameraController;
+import net.sourceforge.opencamera.capabilities.CameraCapabilitySnapshot;
+import net.sourceforge.opencamera.capabilities.CapabilityModels;
+import net.sourceforge.opencamera.capabilities.CapabilityPolicyModels.RawOutputMode;
+import net.sourceforge.opencamera.capabilities.CapabilityPolicyModels.RequestedCaptureSettings;
+import net.sourceforge.opencamera.capabilities.CapabilityPolicyModels.RequestedMode;
+import net.sourceforge.opencamera.capabilities.CapabilityPolicyModels.ResolvedCapturePlan;
+import net.sourceforge.opencamera.capabilities.CapabilityReportGenerator;
+import net.sourceforge.opencamera.capabilities.CapabilityReportGenerator.GeneratedReport;
+import net.sourceforge.opencamera.capabilities.DeviceCapabilitySnapshot;
+import net.sourceforge.opencamera.capabilities.LocalCapabilityReportExporter.ExportResult;
 import net.sourceforge.opencamera.preview.Preview;
 
+import org.json.JSONObject;
 import org.junit.FixMethodOrder;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -380,6 +391,114 @@ public class A35SmokeTest {
         }
         else {
             assertFalse(prefs.contains(PreferenceKeys.SaveLocationPreferenceKey));
+        }
+    }
+
+    @Test
+    public void test03_CapabilityDiscoveryResolverAndLocalReportExport() throws Exception {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context targetContext = instrumentation.getTargetContext();
+
+        assertEquals(
+                "Grant CAMERA permission to Pro Test before running A35SmokeTest",
+                PackageManager.PERMISSION_GRANTED,
+                ContextCompat.checkSelfPermission(targetContext, Manifest.permission.CAMERA)
+        );
+
+        String runId = newRunId("capreport");
+        Intent launchIntent = new Intent(Intent.ACTION_MAIN)
+                .setClassName(EXPECTED_TARGET_PACKAGE, MainActivity.class.getName())
+                .putExtra(MainActivity.EXTRA_TEST_RUN_ID, runId);
+
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(launchIntent)) {
+            waitUntilPreviewReady(scenario);
+
+            DeviceCapabilitySnapshot snapshot = getActivityValue(scenario, MainActivity::refreshCapabilitySnapshotSync);
+            assertNotNull(snapshot);
+            assertTrue(snapshot.cameraPermissionGranted);
+            assertTrue(
+                    "Expected usable discovery status, got: " + snapshot.discoveryStatus + " / " + snapshot.discoveryError,
+                    CapabilityModels.STATUS_OK.equals(snapshot.discoveryStatus)
+                            || CapabilityModels.STATUS_PARTIAL.equals(snapshot.discoveryStatus)
+                            || CapabilityModels.STATUS_LIMITED.equals(snapshot.discoveryStatus)
+            );
+            assertFalse("Expected at least one discovered camera", snapshot.cameras.isEmpty());
+            assertFalse("Expected at least one discovered encoder profile", snapshot.encoderProfiles.isEmpty());
+            assertFalse("Expected at least one motion sensor", snapshot.motionSensors.isEmpty());
+
+            // Verify vendor HDR extension stays excluded on-device and safe Auto returns conservative defaults
+            ResolvedCapturePlan hdrExtPlan = getActivityValue(scenario, activity ->
+                    activity.resolveCapturePlan(RequestedMode.EXTENSION_HDR, RequestedCaptureSettings.safeAutoDefaults()));
+            assertTrue(hdrExtPlan.fallbackTriggered);
+            assertEquals("blocked_vendor_hdr_extension", hdrExtPlan.fallbackReason);
+
+            ResolvedCapturePlan safeAutoPlan = getActivityValue(scenario, MainActivity::returnToSafeAutoPlan);
+            assertFalse(safeAutoPlan.fallbackTriggered);
+            assertEquals(RequestedMode.NATURAL, safeAutoPlan.effectiveMode);
+            assertEquals(RawOutputMode.NONE, safeAutoPlan.resolvedSettings.rawMode);
+            assertFalse(safeAutoPlan.resolvedSettings.jpegRRequested);
+            assertFalse(safeAutoPlan.resolvedSettings.manualExposureRequested);
+            assertNotNull(safeAutoPlan.selectedStillSize);
+        }
+
+        // Launch read-only CapabilityReportActivity, inspect matrix & export local app-private JSON/TXT
+        Intent reportIntent = new Intent()
+                .setClassName(EXPECTED_TARGET_PACKAGE, CapabilityReportActivity.class.getName())
+                .putExtra(CapabilityReportActivity.EXTRA_USE_CAMERA2, true);
+        try (ActivityScenario<CapabilityReportActivity> reportScenario = ActivityScenario.launch(reportIntent)) {
+            long deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS;
+            GeneratedReport report = null;
+            while( SystemClock.elapsedRealtime() < deadline ) {
+                AtomicReference<GeneratedReport> ref = new AtomicReference<>();
+                reportScenario.onActivity(activity -> ref.set(activity.getCurrentReport()));
+                if( ref.get() != null ) {
+                    report = ref.get();
+                    break;
+                }
+                Thread.sleep(100);
+            }
+            assertNotNull("Timed out waiting for CapabilityReportActivity report", report);
+            assertTrue("Expected at least 1 PASSED combination from test02", report.passedCount >= 1);
+            assertTrue("Expected pending combinations to remain visible", report.pendingCount >= 1);
+            assertFalse(CapabilityReportGenerator.containsSensitiveLeak(report.summaryText));
+            assertFalse(CapabilityReportGenerator.containsSensitiveLeak(report.jsonText));
+
+            // Confirm JSON parses cleanly
+            JSONObject json = new JSONObject(report.jsonText);
+            assertEquals(1, json.getInt("schemaVersion"));
+            assertTrue(json.getJSONArray("cameras").length() >= 1);
+            assertTrue(json.getJSONArray("matrix").length() >= 1);
+
+            reportScenario.onActivity(activity -> {
+                View exportBtn = activity.findViewById(R.id.btn_export_report);
+                assertNotNull(exportBtn);
+                assertTrue(exportBtn.isEnabled());
+                assertTrue(exportBtn.performClick());
+            });
+
+            deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS;
+            ExportResult exportResult = null;
+            while( SystemClock.elapsedRealtime() < deadline ) {
+                AtomicReference<ExportResult> ref = new AtomicReference<>();
+                reportScenario.onActivity(activity -> ref.set(activity.getLastExportResult()));
+                if( ref.get() != null ) {
+                    exportResult = ref.get();
+                    break;
+                }
+                Thread.sleep(50);
+            }
+            assertNotNull("Timed out waiting for local report export", exportResult);
+            assertTrue(exportResult.jsonFile.exists() && exportResult.jsonFile.length() > 100);
+            assertTrue(exportResult.textFile.exists() && exportResult.textFile.length() > 100);
+
+            Bundle metrics = new Bundle();
+            metrics.putString("conservative_default_profile", report.conservativeDefaultSummary);
+            metrics.putInt("verification_passed", report.passedCount);
+            metrics.putInt("verification_failed", report.failedCount);
+            metrics.putInt("verification_pending", report.pendingCount);
+            metrics.putInt("verification_blocked", report.blockedCount);
+            metrics.putString("exported_json_name", exportResult.jsonFile.getName());
+            instrumentation.sendStatus(0, metrics);
         }
     }
 

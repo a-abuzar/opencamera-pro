@@ -81,6 +81,13 @@
         >
         </activity>
 
+        <activity
+            android:name="net.sourceforge.opencamera.CapabilityReportActivity"
+            android:label="@string/preference_device_capabilities"
+            android:exported="false"
+        >
+        </activity>
+
         <!-- should not change the android:name, including moving to a subpackage - see http://android-developers.blogspot.co.uk/2011/06/things-that-cannot-change.html -->
         <activity
             android:name="TakePhoto"

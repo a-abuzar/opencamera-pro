@@ -11,6 +11,9 @@ import net.sourceforge.opencamera.capabilities.CapabilityPolicyModels.RequestedM
 import net.sourceforge.opencamera.capabilities.CapabilityPolicyModels.ResolvedCapturePlan;
 import net.sourceforge.opencamera.capabilities.CapabilityResolver;
 import net.sourceforge.opencamera.capabilities.DeviceCapabilitySnapshot;
+import net.sourceforge.opencamera.capabilities.SharedPreferencesVerificationStore;
+import net.sourceforge.opencamera.capabilities.VerificationRegistry;
+import net.sourceforge.opencamera.preview.ApplicationInterface;
 import net.sourceforge.opencamera.preview.Preview;
 import net.sourceforge.opencamera.preview.VideoProfile;
 import net.sourceforge.opencamera.remotecontrol.BluetoothRemoteControl;
@@ -6461,6 +6464,87 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
                 ? RequestedMode.VIDEO_STANDARD
                 : RequestedMode.NATURAL;
         return CapabilityResolver.returnToSafeAuto(activeLens, safeMode, snapshot);
+    }
+
+    /** Records an observed capture outcome in VerificationRegistry off the UI thread. */
+    public void recordCaptureVerificationResult(
+            final int camIndex,
+            final String physId,
+            final MyApplicationInterface.PhotoMode photoMode,
+            final boolean isVideoMode,
+            final ApplicationInterface.RawPref rawPref,
+            final boolean isJpegR,
+            final boolean isManualIso,
+            final boolean passed,
+            final String detail
+    ) {
+        if( isFinishing() || isDestroyed() ) {
+            return;
+        }
+        final List<String> featureKeys = new ArrayList<>();
+        if( !isVideoMode ) {
+            if( photoMode == MyApplicationInterface.PhotoMode.HDR ) {
+                featureKeys.add(VerificationRegistry.FEAT_HDR_BRACKET);
+            }
+            else if( photoMode == MyApplicationInterface.PhotoMode.NoiseReduction ) {
+                featureKeys.add(VerificationRegistry.FEAT_NIGHT_HANDHELD_NR);
+            }
+            else if( photoMode == MyApplicationInterface.PhotoMode.FastBurst ) {
+                featureKeys.add(VerificationRegistry.FEAT_FAST_BURST);
+            }
+            else if( photoMode == MyApplicationInterface.PhotoMode.Panorama ) {
+                featureKeys.add(VerificationRegistry.FEAT_PANORAMA);
+            }
+            else if( photoMode == MyApplicationInterface.PhotoMode.X_Auto ) {
+                featureKeys.add(VerificationRegistry.FEAT_EXTENSION_AUTO);
+            }
+            else if( photoMode == MyApplicationInterface.PhotoMode.X_Night ) {
+                featureKeys.add(VerificationRegistry.FEAT_EXTENSION_NIGHT);
+            }
+            else if( photoMode == MyApplicationInterface.PhotoMode.X_Bokeh ) {
+                featureKeys.add(VerificationRegistry.FEAT_EXTENSION_BOKEH);
+            }
+            else if( photoMode == MyApplicationInterface.PhotoMode.X_Beauty ) {
+                featureKeys.add(VerificationRegistry.FEAT_EXTENSION_BEAUTY);
+            }
+            else {
+                featureKeys.add(VerificationRegistry.FEAT_NATURAL_STILL);
+            }
+            if( passed ) {
+                if( rawPref == ApplicationInterface.RawPref.RAWPREF_JPEG_DNG ) {
+                    featureKeys.add(VerificationRegistry.FEAT_RAW_STILL);
+                }
+                if( isJpegR ) {
+                    featureKeys.add(VerificationRegistry.FEAT_JPEG_R_STILL);
+                }
+                if( isManualIso ) {
+                    featureKeys.add(VerificationRegistry.FEAT_MANUAL_EXPOSURE);
+                }
+            }
+        }
+        if( featureKeys.isEmpty() ) {
+            return;
+        }
+        synchronized( capabilitySnapshotLock ) {
+            if( capabilityDiscoveryExecutor == null || capabilityDiscoveryExecutor.isShutdown() ) {
+                capabilityDiscoveryExecutor = Executors.newSingleThreadExecutor();
+            }
+            capabilityDiscoveryExecutor.submit(new Runnable() {
+                @Override
+                public void run() {
+                    DeviceCapabilitySnapshot snap = getCapabilitySnapshot();
+                    CameraCapabilitySnapshot cam = snap.findCamera(camIndex, physId);
+                    if( cam == null ) {
+                        return;
+                    }
+                    VerificationRegistry registry = new VerificationRegistry(
+                            new SharedPreferencesVerificationStore(MainActivity.this));
+                    for(String featureKey : featureKeys) {
+                        registry.recordResult(snap, cam, featureKey, passed, detail);
+                    }
+                }
+            });
+        }
     }
 
     /*public boolean testHasNotification() {
