@@ -28,8 +28,15 @@ public class SaveLocationHandler {
     public SaveLocationHandler(MainActivity main_activity) {
         this.main_activity = main_activity;
 
-        save_location_history = new SaveLocationHistory(main_activity, PreferenceKeys.SaveLocationHistoryBasePreferenceKey, main_activity.getStorageUtils().getSaveLocation());
-        checkSaveLocations();
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(main_activity);
+        String persistent_save_location = sharedPreferences.getString(PreferenceKeys.SaveLocationPreferenceKey, StorageUtils.DEFAULT_SAVE_FOLDER);
+        String history_seed = main_activity.getStorageUtils().hasTestRunOverride()
+                ? persistent_save_location
+                : main_activity.getStorageUtils().getSaveLocation();
+        save_location_history = new SaveLocationHistory(main_activity, PreferenceKeys.SaveLocationHistoryBasePreferenceKey, history_seed);
+        if( !main_activity.getStorageUtils().hasTestRunOverride() ) {
+            checkSaveLocations();
+        }
         if( main_activity.getStorageUtils().isUsingSAF() ) {
             if( MyDebug.LOG )
                 Log.d(TAG, "create new SaveLocationHistory for SAF");
@@ -56,7 +63,7 @@ public class SaveLocationHandler {
                 String new_folder;
                 if( res.alt == null ) {
                     // no alternative, fall back to default
-                    new_folder = "OpenCamera";
+                    new_folder = StorageUtils.DEFAULT_SAVE_FOLDER;
                 }
                 else {
                     // replace with the alternative
@@ -261,7 +268,7 @@ public class SaveLocationHandler {
         editText.setHint(main_activity.getResources().getString(R.string.preference_save_location));
         editText.setInputType(InputType.TYPE_CLASS_TEXT);
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(main_activity);
-        editText.setText(sharedPreferences.getString(PreferenceKeys.SaveLocationPreferenceKey, "OpenCamera"));
+        editText.setText(sharedPreferences.getString(PreferenceKeys.SaveLocationPreferenceKey, StorageUtils.DEFAULT_SAVE_FOLDER));
         InputFilter filter = new InputFilter() {
             // whilst Android seems to allow any characters on internal memory, SD cards are typically formatted with FAT32
             final String disallowed = "|\\?*<\":>";

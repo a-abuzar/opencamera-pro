@@ -190,6 +190,8 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
     private static final int CHOOSE_GHOST_IMAGE_SAF_CODE = 43;
     private static final int CHOOSE_LOAD_SETTINGS_SAF_CODE = 44;
 
+    public static final String EXTRA_TEST_RUN_ID = "pro_test_run_id";
+
     // for testing; must be volatile for test project reading the state
     // n.b., avoid using static, as static variables are shared between different instances of an application,
     // and won't be reset in subsequent tests in a suite!
@@ -261,9 +263,13 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         if( MyDebug.LOG )
             Log.d(TAG, "onCreate: time after setting default preference values: " + (System.currentTimeMillis() - debug_time));
 
+        String requestedTestRunId = null;
         if( getIntent() != null && getIntent().getExtras() != null ) {
             // whether called from testing
             is_test = getIntent().getExtras().getBoolean("test_project");
+            if( BuildConfig.DEBUG ) {
+                requestedTestRunId = getIntent().getExtras().getString(EXTRA_TEST_RUN_ID);
+            }
             if( MyDebug.LOG )
                 Log.d(TAG, "is_test: " + is_test);
         }
@@ -311,6 +317,9 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         mainUI = new MainUI(this);
         manualSeekbars = new ManualSeekbars();
         applicationInterface = new MyApplicationInterface(this, savedInstanceState);
+        if( requestedTestRunId != null ) {
+            applicationInterface.getStorageUtils().setTestRunId(requestedTestRunId);
+        }
         if( MyDebug.LOG )
             Log.d(TAG, "onCreate: time after creating application interface: " + (System.currentTimeMillis() - debug_time));
         textFormatter = new TextFormatter(this);

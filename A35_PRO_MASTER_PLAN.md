@@ -22,13 +22,13 @@ Only the lead edits this section and the task checkboxes. Keep it short. Update 
 
 | Field | Current value |
 |---|---|
-| Phase / next task | 01 / 01c — isolate storage |
+| Phase / next task | 01 / 01d — build safe phone tests and run USB verification |
 | Work branch | `codex/a35-01-isolation` from `main` (`b38495df`) |
-| Last verified source | `8bf3864e` (`01a` on `codex/a35-01-isolation`, from `main` `b38495df`) |
-| Completed Pro tasks | 00a–00c (merged to `main`), 01a (PC passed), 01b (PC passed; device checks deferred to 01d) |
-| PC evidence, 2026-12-14 | 01b PC passed: verified release (`Open Camera Pro`, `com.aabuzar.opencamerapro`) and debug (`Pro Test`, `com.aabuzar.opencamerapro.debug`, amber TEST launcher icons) labels and compiled XML targets in `shortcuts.xml` & `preferences_sub_remote_ctrl.xml` via `aapt`; updated About, `PRIVACY.md`, licences, help URLs, localized `strings.xml` (23 locales) and `MainActivityTest` (`BuildConfig.APPLICATION_ID`); 28/28 `UnitTest`, 5/5 Python lint tests, lint 745 vs 745 |
+| Last verified source | `acb61491` (`01b` on `codex/a35-01-isolation`, from `main` `b38495df`) |
+| Completed Pro tasks | 00a–00c (merged to `main`), 01a (PC passed), 01b (PC passed; device deferred to 01d), 01c (PC passed; device deferred to 01d) |
+| PC evidence, 2026-12-14 | 01c PC passed: added `TestRunStoragePolicy`, set `OpenCameraPro` personal default in `StorageUtils`/`SaveLocationHandler`/`MyPreferenceFragment`/XML, added non-persistent `EXTRA_TEST_RUN_ID` (`DCIM/OpenCameraProTest/<run-id>`) and `deleteRunScopedMediaUri`; 32/32 unit tests (`28 UnitTest` + `4 StorageIsolationTest`), lint 745 vs 745 |
 | A35 evidence | No USB camera test yet. Lens access, RAW, resolution and exposure support are unknown |
-| Blockers / unfinished changes | Package isolation (01a) and identity/targets (01b) complete; storage isolation (01c) and A35SmokeTest + deferred device checks (01d) remain before Phase 01 merge |
+| Blockers / unfinished changes | 01a–01c PC work complete; 01d (`A35SmokeTest` + USB device checks) required before merging Phase 01 |
 | Decisions to retain | Natural by default, handheld Motion and Night separate, compact Pro strip, Classic fallback, personal signed release |
 | Next owner action | None for phase 00. The lead will request USB connection when the isolated build is ready |
 
@@ -86,7 +86,7 @@ Each numbered phase is a merge milestone. Unless explicitly independent, start w
 
 - [x] **01a · Isolate packages.** In `app/build.gradle` use release ID `com.aabuzar.opencamerapro` and debug suffix `.debug`. Remove the fixed upstream test ID so Android derives `com.aabuzar.opencamerapro.debug.test`. Retain `net.sourceforge.opencamera` as Java namespace. **Verify** fresh manifests for both variants and the exact test target. Stop if any installable ID collides with upstream.
 - [x] **01b · Give the fork its own identity.** Use “Open Camera Pro” and a distinct “Pro Test” debug label and icon. Update localized branding, About, privacy, licenses and help targets with accurate derivative notices. Fix package targets in `xml-v25/shortcuts.xml` and `xml/preferences_sub_remote_ctrl.xml` for each variant, plus legacy `MainActivityTest`. Preserve Java target class names. **Verify** targets in packaged manifests and compiled resources on the PC. Exercise shortcuts, tiles, widget, remote settings and capture intents during 01d.
-- [ ] **01c · Isolate storage.** Set consistent defaults in `StorageUtils` and the save-location preference. Use `DCIM/OpenCameraPro` for personal captures and `DCIM/OpenCameraProTest/<run-id>` for test runs. Preserve user-chosen locations and scoped storage. **Verify** with fixtures that cleanup cannot delete any URI outside the current run, even for duplicate filenames.
+- [x] **01c · Isolate storage.** Set consistent defaults in `StorageUtils` and the save-location preference. Use `DCIM/OpenCameraPro` for personal captures and `DCIM/OpenCameraProTest/<run-id>` for test runs. Preserve user-chosen locations and scoped storage. **Verify** with fixtures that cleanup cannot delete any URI outside the current run, even for duplicate filenames.
 - [ ] **01d · Build safe phone tests.** Add standalone `net.sourceforge.opencamera.A35SmokeTest` under `androidTest` using AndroidJUnitRunner. Avoid inherited test setup and any blanket deletion. **Verify** the package and storage protections from 01a–c first. On USB, run their deferred checks and a normal-launch, save, reopen and orientation smoke test. Capture reference measurements with the otherwise unchanged engine for later comparisons.
 
 ### 02 — Discover this A35
